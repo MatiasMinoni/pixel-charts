@@ -11,3 +11,49 @@ body {
   gap: 48px;
   padding: 26px 10px;
 }
+
+.demo-page {
+  width: 991px;
+  margin-left: -11px;
+  border-left: 1px solid #ececee;
+  border-right: 1px solid #ececee;
+  border-radius: 0 14px 0 0;
+  background: #f7f7f7;
+}
+
+.demo-channels {
+  padding: 18px 22px 24px;
+}
+
+.demo-toolbar {
+  display: flex;
+  gap: 22px;
+  margin-left: 18px;
+}
+
+.demo-toolbar button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #222;
+}
+
+.demo-bell::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #0a0a0a;
+}
+
+.demo-traffic {
+  width: 893px;
+  min-height: 419px;
+  margin-left: 6.5px;
+}
