@@ -527,9 +527,10 @@ const css = `
 .pc-dmc-pill[aria-pressed="true"]{background:var(--_ink);color:var(--pc-on-ink,#fff)}
 .pc-dmc-content{padding:18px 22px 0}
 .pc-dmc-period{margin:0;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
-.pc-dmc-headline{max-width:300px;margin:13px 0 0;font-size:26px;font-weight:500;line-height:30px;letter-spacing:-.02em}
+.pc-dmc-headline{margin:13px 0 0;font-size:26px;font-weight:500;line-height:30px;letter-spacing:-.02em}
 .pc-dmc-soft{color:var(--pc-dmc-soft,#5a5a5b)}
-.pc-dmc-headline>span{display:inline-block}
+.pc-dmc-headline>.pc-dmc-good,.pc-dmc-headline>.pc-dmc-bad{white-space:nowrap}
+.pc-dmc-headline>.pc-dmc-soft{display:block}
 .pc-dmc-good{color:var(--pc-good,#15803d)}
 .pc-dmc-bad{color:var(--pc-bad,#dc2626)}
 .pc-dmc-tabs{display:grid;grid-template-rows:1px auto;grid-auto-columns:minmax(140px,1fr);margin-top:19px;padding-top:1px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--_line),var(--_line)) 0 1px/100% 1px no-repeat}
