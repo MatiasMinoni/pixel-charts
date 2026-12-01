@@ -242,7 +242,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
               {percent(metric.total, metric.previousTotal) >= 0 ? 'up' : 'down'}{' '}
               {total.text.replace(/^[+-]/, '')}
             </span>{' '}
-            <span className='pc-dmc-soft'>on the previous {bars} days.</span>
+            <span className='pc-dmc-soft'>{`on the previous ${bars} days.`}</span>
           </h2>
         ) : null}
         <div className='pc-dmc-tabs' role='tablist' aria-label='Metric'>
@@ -412,10 +412,10 @@ const css = `
 .pc-dmc-tab:focus-visible,.pc-dmc-pill:focus-visible,.pc-dmc-plot:focus-visible{outline:2px solid var(--pc-focus,#0a0a0a);outline-offset:2px}
 .pc-dmc-tab-label{font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase}
 .pc-dmc-tab-value{margin-top:6px;font-size:21px;line-height:26px;letter-spacing:-.02em;transition:color 160ms}
-.pc-dmc-tab-delta{margin-top:7px;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
+.pc-dmc-tab-delta{margin-top:7px;font:400 9px/1 var(--_mono);letter-spacing:.03em;text-transform:uppercase;color:var(--_muted)}
 .pc-dmc-indicator{position:absolute;left:0;top:-1px;height:2px;background:var(--_ink);transition:transform 160ms cubic-bezier(.25,.9,.4,1);pointer-events:none}
 .pc-dmc-readout{display:flex;align-items:center;justify-content:space-between;margin-top:19.7px;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
-.pc-dmc-reading{display:flex;gap:14px;margin:0;white-space:nowrap}
+.pc-dmc-reading{display:flex;gap:12px;margin:0;white-space:nowrap}
 .pc-dmc-ink{color:var(--_ink)}
 .pc-dmc-legend{display:flex;gap:10px;margin:0;padding:0;list-style:none}
 .pc-dmc-legend li{display:flex;align-items:center;gap:5px}
