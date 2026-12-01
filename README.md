@@ -9,7 +9,7 @@ Demo: https://matiasminoni.github.io/pixel-charts/
 Cada versión se publica como un tarball en las releases de GitHub (no en npm):
 
 ```sh
-pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.2/pixel-charts.tgz
+pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.3/pixel-charts.tgz
 ```
 
 Pide React 19. No trae dependencias ni CSS para importar: cada componente agrega su hoja de estilos con `<style precedence>` de React 19, que se deduplica y sale en el HTML del servidor.
@@ -86,6 +86,9 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 - `previousTotal` y `previousValues` son opcionales: sin ellos no se muestra la línea del período anterior, ni la variación, ni "from", "prev" o la leyenda "previous".
 - `labels` reemplaza todos los textos fijos (titular, "N days", "vs", "from", "prev" y los de lectores de pantalla). Para traducir algunos, partir de los de fábrica: `labels={{ ...dotMatrixLabels, from: 'desde', days: (n) => n + ' días' }}`.
 - Las pestañas de métricas se desplazan en horizontal cuando no entran (4 a 8 KPIs en 390 px).
+- Cuando hay más días que columnas de puntos (un año en un teléfono, por ejemplo), cada barra pasa a ser una o más semanas contadas hacia atrás desde el último día, y muestra el promedio diario.
+- `lowerIsBetter` en una métrica pinta de verde las bajas (costo, posición promedio); también existe en el `change` de StatCard.
+- Los porcentajes usan el formato de `locale`, igual que los números.
 - En contenedores angostos, RankedDotTable corta los nombres con elipsis (el nombre completo queda en `title`) y achica la columna de puntos hasta ocultarla; ExplodedPie pone la leyenda debajo de la torta. Las dos cosas usan container queries, no el ancho de la ventana.
 - En una ranking, el puntaje más alto va primero y la barra es proporcional a él. Para un costo, `score: (row) => 1 / row.cost`.
 

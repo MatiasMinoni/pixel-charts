@@ -5,7 +5,15 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'reac
 import { useId, useMemo, useState } from 'react'
 
 import { baseCss, Style } from './base-style'
-import { backgroundPath, barColumns, barPath, dotGrid, rowsFor, stepPoints } from './dot-grid'
+import {
+  backgroundPath,
+  barColumns,
+  barPath,
+  dayGroups,
+  dotGrid,
+  rowsFor,
+  stepPoints
+} from './dot-grid'
 import { useWidth } from './use-width'
 
 export interface DotMatrixMetric {
@@ -115,14 +123,18 @@ const percent = (value: number, base: number): number => (base === 0 ? 0 : (valu
 function change(
   value: number,
   base: number,
+  formatChange: (ratio: number) => string,
   lowerIsBetter = false
 ): { text: string; good: boolean } {
   const ratio = percent(value, base)
-  const sign = ratio > 0 ? '+' : ratio < 0 ? '-' : ''
-  return {
-    text: `${sign}${Math.abs(ratio * 100).toFixed(1)}%`,
-    good: lowerIsBetter ? ratio <= 0 : ratio >= 0
-  }
+  return { text: formatChange(ratio), good: lowerIsBetter ? ratio <= 0 : ratio >= 0 }
+}
+
+/** Mean of the days of one bar, so a bar of a week reads like a day. */
+function average(series: readonly number[], start: number, end: number): number {
+  let sum = 0
+  for (let day = start; day < end; day += 1) sum += series[day] ?? 0
+  return end > start ? sum / (end - start) : 0
 }
 
 /** Five axis labels spread over the period, the first and last against the edges. */
@@ -155,7 +167,14 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
   const tableId = useId()
 
   const formats = useMemo(() => {
-    const number = new Intl.NumberFormat(locale)
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+    const percentOptions: Intl.NumberFormatOptions = {
+      style: 'percent',
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    }
+    const signed = new Intl.NumberFormat(locale, { ...percentOptions, signDisplay: 'exceptZero' })
+    const unsigned = new Intl.NumberFormat(locale, percentOptions)
     const day = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' })
     const weekday = new Intl.DateTimeFormat(locale, {
       weekday: 'short',
@@ -165,34 +184,48 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
     })
     return {
       number: (value: number) => number.format(value),
+      change: (ratio: number) => signed.format(ratio),
+      share: (ratio: number) => unsigned.format(Math.abs(ratio)),
       day: (date: string) => day.format(parseDay(date)),
       weekday: (date: string) => weekday.format(parseDay(date))
     }
   }, [locale])
   const format = metric?.format ?? formats.number
 
-  const bars = dates.length
+  const days = dates.length
+  // A long range on a narrow plot groups days into weeks, so every bar keeps a whole dot column.
+  const columns = Math.floor(width / pitch)
+  const groups = useMemo(() => dayGroups(days, columns > 0 ? columns : days), [days, columns])
+  const bars = groups.length - 1
+  const series = useMemo(() => {
+    const perBar = (values: readonly number[]): number[] =>
+      groups.slice(0, -1).map((start, bar) => average(values, start, groups[bar + 1] ?? start))
+    return {
+      values: perBar(metric?.values ?? []),
+      previous: metric?.previousValues ? perBar(metric.previousValues) : null
+    }
+  }, [groups, metric])
   const grid = useMemo(
     () => (width > 0 && bars > 0 ? dotGrid(width, height, pitch, bars) : null),
     [width, height, pitch, bars]
   )
   const background = useMemo(() => (grid ? backgroundPath(grid) : ''), [grid])
   const max = useMemo(
-    () => Math.max(0, ...(metric?.values ?? []), ...(metric?.previousValues ?? [])) * 1.1,
-    [metric]
+    () => Math.max(0, ...series.values, ...(series.previous ?? [])) * 1.1,
+    [series]
   )
   const shapes = useMemo(() => {
-    if (!grid || !metric) return null
+    if (!grid) return null
     return {
-      bars: metric.values.map((value, bar) => barPath(grid, bar, rowsFor(value, max, grid.rows))),
-      previous: metric.previousValues
+      bars: series.values.map((value, bar) => barPath(grid, bar, rowsFor(value, max, grid.rows))),
+      previous: series.previous
         ? stepPoints(
             grid,
-            metric.previousValues.map((value) => rowsFor(value, max, grid.rows))
+            series.previous.map((value) => rowsFor(value, max, grid.rows))
           )
         : null
     }
-  }, [grid, metric, max])
+  }, [grid, series, max])
 
   const selectMetric = (id: string): void => {
     if (props.metric === undefined) setOwnMetric(id)
@@ -227,18 +260,21 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
   }
 
   const shown = active ?? bars - 1
-  const shownDate = dates[shown]
-  const shownValue = metric?.values[shown] ?? 0
-  const shownPrevious = metric?.previousValues?.[shown]
+  const shownStart = dates[groups[shown] ?? 0]
+  const shownEnd = dates[(groups[shown + 1] ?? 0) - 1]
+  const shownValue = series.values[shown] ?? 0
+  const shownPrevious = series.previous?.[shown]
   const dayChange =
-    shownPrevious === undefined ? null : change(shownValue, shownPrevious, metric?.lowerIsBetter)
+    shownPrevious === undefined
+      ? null
+      : change(shownValue, shownPrevious, formats.change, metric?.lowerIsBetter)
   const previousTotal = metric?.previousTotal
   const total =
     metric && previousTotal !== undefined
-      ? change(metric.total, previousTotal, metric.lowerIsBetter)
+      ? change(metric.total, previousTotal, formats.change, metric.lowerIsBetter)
       : null
   const first = dates[0]
-  const last = dates[bars - 1]
+  const last = dates[days - 1]
   const activeIndex = metrics.findIndex(({ id }) => id === metric?.id)
 
   return (
@@ -299,10 +335,10 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
                 <span className={total.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>
                   {labels.change(
                     percent(metric.total, previousTotal) >= 0 ? 'up' : 'down',
-                    total.text.replace(/^[+-]/, '')
+                    formats.share(percent(metric.total, previousTotal))
                   )}
                 </span>{' '}
-                <span className='pc-dmc-soft'>{labels.previousDays(bars)}</span>
+                <span className='pc-dmc-soft'>{labels.previousDays(days)}</span>
               </>
             ) : null}
           </h2>
@@ -317,7 +353,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
             const delta =
               item.previousTotal === undefined
                 ? null
-                : change(item.total, item.previousTotal, item.lowerIsBetter)
+                : change(item.total, item.previousTotal, formats.change, item.lowerIsBetter)
             const itemFormat = item.format ?? formats.number
             return (
               <button
@@ -345,7 +381,13 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
         </div>
         <div className='pc-dmc-readout'>
           <p className='pc-dmc-reading' aria-live='polite'>
-            {shownDate ? <span className='pc-dmc-ink'>{formats.weekday(shownDate)}</span> : null}
+            {shownStart && shownEnd ? (
+              <span className='pc-dmc-ink'>
+                {shownStart === shownEnd
+                  ? formats.weekday(shownStart)
+                  : `${formats.day(shownStart)} – ${formats.day(shownEnd)}`}
+              </span>
+            ) : null}
             <span>
               <span className='pc-dmc-ink'>{format(shownValue)}</span> {metric?.unit}
             </span>
@@ -391,7 +433,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
               <path className='pc-dmc-empty' d={background} />
               {shapes.bars.map((path, bar) => (
                 <path
-                  key={dates[bar] ?? bar}
+                  key={dates[groups[bar] ?? 0] ?? bar}
                   className='pc-dmc-bar-dots'
                   data-active={bar === active || undefined}
                   d={path}
@@ -404,8 +446,11 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
           ) : null}
           {grid
             ? annotations.map((annotation) => {
-                const bar = dates.indexOf(annotation.date)
-                if (bar < 0) return null
+                const day = dates.indexOf(annotation.date)
+                const bar = groups.findIndex(
+                  (start, index) => day < (groups[index + 1] ?? 0) && day >= start
+                )
+                if (day < 0 || bar < 0) return null
                 const [start, end] = barColumns(grid, bar)
                 return (
                   <span
@@ -424,7 +469,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
         <ol className='pc-dmc-axis' aria-hidden='true'>
           {grid
             ? axisDays(bars).map((bar, index, list) => {
-                const date = dates[bar]
+                const date = dates[groups[bar] ?? 0]
                 const [start, end] = barColumns(grid, bar)
                 const edge = index === 0 ? 'start' : index === list.length - 1 ? 'end' : undefined
                 return date ? (
@@ -439,25 +484,30 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
               })
             : null}
         </ol>
-        <table id={tableId} className='pc-sr-only'>
-          <caption>{labels.byDay(metric?.label ?? '')}</caption>
-          <thead>
-            <tr>
-              <th scope='col'>{labels.day}</th>
-              <th scope='col'>{legend.current}</th>
-              {metric?.previousValues ? <th scope='col'>{legend.previous}</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {dates.map((date, bar) => (
-              <tr key={date}>
-                <th scope='row'>{formats.weekday(date)}</th>
-                <td>{format(metric?.values[bar] ?? 0)}</td>
-                {metric?.previousValues ? <td>{format(metric.previousValues[bar] ?? 0)}</td> : null}
+        {/* Tables ignore a 1 px height: the wrapper keeps it from adding scroll. */}
+        <div className='pc-sr-only'>
+          <table id={tableId}>
+            <caption>{labels.byDay(metric?.label ?? '')}</caption>
+            <thead>
+              <tr>
+                <th scope='col'>{labels.day}</th>
+                <th scope='col'>{legend.current}</th>
+                {metric?.previousValues ? <th scope='col'>{legend.previous}</th> : null}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {dates.map((date, bar) => (
+                <tr key={date}>
+                  <th scope='row'>{formats.weekday(date)}</th>
+                  <td>{format(metric?.values[bar] ?? 0)}</td>
+                  {metric?.previousValues ? (
+                    <td>{format(metric.previousValues[bar] ?? 0)}</td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   )
@@ -480,7 +530,7 @@ const css = `
 .pc-dmc-period{margin:0;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
 .pc-dmc-headline{max-width:300px;margin:13px 0 0;font-size:26px;font-weight:500;line-height:30px;letter-spacing:-.02em}
 .pc-dmc-soft{color:var(--pc-dmc-soft,#5a5a5b)}
-.pc-dmc-headline>span{white-space:nowrap}
+.pc-dmc-headline>span{display:inline-block}
 .pc-dmc-good{color:var(--pc-good,#15803d)}
 .pc-dmc-bad{color:var(--pc-bad,#dc2626)}
 .pc-dmc-tabs{display:grid;grid-template-rows:1px auto;grid-auto-columns:minmax(140px,1fr);margin-top:19px;padding-top:1px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--_line),var(--_line)) 0 1px/100% 1px no-repeat}

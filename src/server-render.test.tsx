@@ -5,7 +5,7 @@ import { CellBarChart } from './cell-bar-chart'
 import { DotMatrixChart, dotMatrixLabels } from './dot-matrix-chart'
 import { ExplodedPie } from './exploded-pie'
 import { RankedDotTable } from './ranked-dot-table'
-import { StatCard } from './stat-card'
+import { StatCard, type StatCardChange } from './stat-card'
 
 // Server rendering has no DOM: every component must render its frame, styles and data table.
 describe('server rendering', () => {
@@ -111,5 +111,44 @@ describe('server rendering', () => {
     expect(html).toContain('pixel-charts-stat-card')
     expect(html).toContain('<path class="pc-stat-peak" d="M5.5 1V26"></path>')
     expect(html).toContain('pc-sr-only">Up </span><span class="pc-stat-change">+0,94</span>')
+  })
+
+  it('shows a drop in green when lower is better', () => {
+    const change: StatCardChange = { value: '-1,2', direction: 'down', lowerIsBetter: true }
+    const good = renderToString(<StatCard label='Avg. position' value='8,4' change={change} />)
+    const bad = renderToString(
+      <StatCard label='Clicks' value='120' change={{ value: '-12', direction: 'down' }} />
+    )
+    expect(good).not.toContain('data-bad="true"')
+    expect(bad).toContain('data-bad="true"')
+  })
+
+  it('formats DotMatrixChart percentages with the locale', () => {
+    const html = renderToString(
+      <DotMatrixChart
+        locale='es-AR'
+        dates={['2025-08-04', '2025-08-05']}
+        metrics={[
+          {
+            id: 'position',
+            label: 'Posición',
+            unit: 'posición',
+            total: 8.4,
+            previousTotal: 9,
+            values: [8.6, 8.2],
+            previousValues: [9, 9],
+            lowerIsBetter: true
+          }
+        ]}
+      />
+    )
+    const percent = new Intl.NumberFormat('es-AR', {
+      style: 'percent',
+      minimumFractionDigits: 1,
+      signDisplay: 'exceptZero'
+    })
+    // Lower is better: the drops of the total and of the last day show in green.
+    expect(html).toContain(`<span class="pc-dmc-good">${percent.format((8.4 - 9) / 9)}</span>`)
+    expect(html).toContain(`<span class="pc-dmc-good">${percent.format((8.2 - 9) / 9)}</span>`)
   })
 })

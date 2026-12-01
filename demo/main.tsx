@@ -14,7 +14,7 @@ import { CellBarChart } from '../src/cell-bar-chart'
 import { ExplodedPie } from '../src/exploded-pie'
 
 import { Marketing } from './marketing'
-import { Narrow } from './narrow'
+import { Narrow, Year } from './narrow'
 import { salesViews } from './sales-data'
 import { Stats } from './stats'
 
@@ -40,6 +40,7 @@ function Demo(): React.ReactNode {
       {only === null || only === 'stats' ? <Stats narrow={false} /> : null}
       {only === 'stats-narrow' ? <Stats narrow /> : null}
       {only === 'narrow' ? <Narrow /> : null}
+      {only === 'year' ? <Year /> : null}
       {only === null || only === 'sales' ? <Sales /> : null}
       {only === null || only === 'marketing' ? <Marketing /> : null}
       {only === null || only === 'traffic' ? (

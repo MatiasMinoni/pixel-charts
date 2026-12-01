@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { barPath, dotGrid, rowsFor, stepPoints } from './dot-grid'
+import { barPath, dayGroups, dotGrid, rowsFor, stepPoints } from './dot-grid'
 
 describe('dotGrid', () => {
   it('fits whole dots and gives every bar whole columns', () => {
@@ -33,5 +33,23 @@ describe('dotGrid', () => {
   it('steps the previous line across each bar', () => {
     const grid = dotGrid(100, 20, 5, 2)
     expect(stepPoints(grid, [1, 2])).toBe('0,15 45,15 50,10 95,10')
+  })
+})
+
+describe('dayGroups', () => {
+  it('keeps one day per bar while the days fit the columns', () => {
+    expect(dayGroups(30, 60)).toHaveLength(31)
+  })
+
+  it('groups a long range into whole weeks, counted back from the last day', () => {
+    const starts = dayGroups(365, 177)
+    // 53 bars: one day first, then 52 full weeks ending on the last day.
+    expect(starts.slice(0, 3)).toEqual([0, 1, 8])
+    expect(starts.at(-1)).toBe(365)
+    expect(starts).toHaveLength(54)
+  })
+
+  it('makes the weeks longer until every bar has two columns', () => {
+    expect(dayGroups(365, 53)[1]).toBe(365 % 21)
   })
 })

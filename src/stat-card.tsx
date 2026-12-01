@@ -8,6 +8,8 @@ export interface StatCardChange {
   /** Text after the value, such as "last year". */
   label?: string
   direction: 'up' | 'down'
+  /** A drop is good news, as with a cost or an average position: it shows in green. */
+  lowerIsBetter?: boolean
 }
 
 export interface StatCardProps {
@@ -74,7 +76,11 @@ export function StatCard(props: StatCardProps): ReactNode {
         </p>
       </div>
       {change ? (
-        <p className='pc-stat-foot' data-direction={change.direction}>
+        <p
+          className='pc-stat-foot'
+          data-direction={change.direction}
+          data-bad={(change.direction === 'down') !== Boolean(change.lowerIsBetter) || undefined}
+        >
           <span className='pc-stat-arrow' aria-hidden='true'>
             <svg width='8' height='8' viewBox='0 0 8 8'>
               <path d='M4 7.25V.75M1 3.75l3-3 3 3' />
@@ -107,5 +113,5 @@ const css = `
 .pc-stat-foot[data-direction="down"] .pc-stat-arrow svg{transform:rotate(180deg)}
 .pc-stat-foot>span+span{margin-top:2px}
 .pc-stat-change{font-weight:600;color:var(--pc-good,#3d7b44)}
-.pc-stat-foot[data-direction="down"] .pc-stat-change{color:var(--pc-bad,#b42318)}
+.pc-stat-foot[data-bad] .pc-stat-change{color:var(--pc-bad,#b42318)}
 `
