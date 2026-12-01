@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { CellBarChart } from './cell-bar-chart'
-import { DotMatrixChart } from './dot-matrix-chart'
+import { DotMatrixChart, dotMatrixLabels } from './dot-matrix-chart'
 import { ExplodedPie } from './exploded-pie'
 import { RankedDotTable } from './ranked-dot-table'
 import { StatCard } from './stat-card'
@@ -52,6 +52,19 @@ describe('server rendering', () => {
     expect(html).toContain('Tue, Aug 5')
     expect(html).toContain('+35.3%')
     expect(html).toContain('on the previous 2 days.')
+  })
+
+  it('renders DotMatrixChart without a previous period and no comparison', () => {
+    const html = renderToString(
+      <DotMatrixChart
+        dates={['2025-08-04', '2025-08-05']}
+        metrics={[{ id: 'leads', label: 'Leads', unit: 'leads', total: 80, values: [34, 46] }]}
+        labels={{ ...dotMatrixLabels, days: (days) => `${days} días` }}
+      />
+    )
+    expect(html).toContain('2 días')
+    const body = html.replaceAll(/<style[^>]*>[^<]*<\/style>/g, '')
+    expect(body).not.toMatch(/\d\.\d%|from|prev|Previous|pc-dmc-previous/)
   })
 
   it('renders RankedDotTable sorted by the active ranking', () => {
