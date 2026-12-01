@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { useState } from 'react'
+
 import { DotMatrixChart, type DotMatrixMetric } from '../src/dot-matrix-chart'
 import { ExplodedPie } from '../src/exploded-pie'
 import { RankedDotTable } from '../src/ranked-dot-table'
@@ -27,6 +29,58 @@ const metrics = range
       ...range.metrics.slice(0, 2).map((metric) => renamed(withoutPrevious(metric), 'new'))
     ]
   : []
+
+/** A year of days, for the panel's longest range. */
+const yearDates = Array.from({ length: 365 }, (_, index) =>
+  new Date(Date.UTC(2024, 7, 6) + index * 86_400_000).toISOString().slice(0, 10)
+)
+const wave = (index: number, base: number): number =>
+  Math.round(base + Math.sin(index / 9) * base * 0.2 + ((index * 37) % 11))
+const yearMetric = (id: string, label: string, base: number): DotMatrixMetric => ({
+  id,
+  label,
+  unit: id,
+  total: yearDates.reduce((sum, _, index) => sum + wave(index, base), 0),
+  previousTotal: yearDates.reduce((sum, _, index) => sum + wave(index + 40, base * 0.9), 0),
+  values: yearDates.map((_, index) => wave(index, base)),
+  previousValues: yearDates.map((_, index) => wave(index + 40, base * 0.9))
+})
+const yearMetrics = [
+  yearMetric('clicks', 'Clicks', 120),
+  yearMetric('impressions', 'Impressions', 3000),
+  yearMetric('sessions', 'Sessions', 400),
+  yearMetric('leads', 'Leads', 40)
+]
+
+const yearRanges = [
+  { id: '30d', label: '30D' },
+  { id: '365d', label: '365D' }
+]
+
+const lastDays = (
+  { previousValues, ...metric }: DotMatrixMetric,
+  count: number
+): DotMatrixMetric => ({
+  ...metric,
+  values: metric.values.slice(-count),
+  ...(previousValues ? { previousValues: previousValues.slice(-count) } : {})
+})
+
+const monthMetrics = yearMetrics.map((metric) => lastDays(metric, 30))
+
+export function Year(): ReactNode {
+  const [rangeId, setRangeId] = useState('365d')
+  const year = rangeId === '365d'
+  return (
+    <div className='demo-narrow'>
+      <DotMatrixChart
+        range={{ options: yearRanges, value: rangeId, onChange: setRangeId }}
+        metrics={year ? yearMetrics : monthMetrics}
+        dates={year ? yearDates : yearDates.slice(-30)}
+      />
+    </div>
+  )
+}
 
 const queries = [
   { name: 'alimento para perros precio', clicks: 1611, impressions: 40_210, ctr: '4,0%' },

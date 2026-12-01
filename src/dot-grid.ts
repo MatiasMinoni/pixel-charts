@@ -18,6 +18,18 @@ export function dotGrid(width: number, height: number, pitch: number, bars: numb
   return { columns, rows, pitchX: width / columns, pitchY: height / rows, starts }
 }
 
+/**
+ * First day of each bar, plus the day count at the end. Each day is a bar while they fit one dot
+ * column each; beyond that, bars are whole weeks counted back from the last day, two columns each.
+ */
+export function dayGroups(days: number, columns: number): number[] {
+  const size = days <= columns ? 1 : 7 * Math.ceil(days / 7 / Math.max(1, Math.floor(columns / 2)))
+  const starts = [0]
+  for (let start = days % size || size; start < days; start += size) starts.push(start)
+  starts.push(days)
+  return starts
+}
+
 const round = (value: number): number => Math.round(value * 100) / 100
 
 const dot = (grid: DotGrid, column: number, row: number): string =>

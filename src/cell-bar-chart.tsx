@@ -343,31 +343,34 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
               : null}
           </ol>
         </div>
-        <table id={tableId} className='pc-sr-only'>
-          <caption>
-            {title}, {view?.label}
-          </caption>
-          <thead>
-            <tr>
-              <th scope='col'>Period</th>
-              {series.map((item) => (
-                <th key={item.key} scope='col'>
-                  {item.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {periods.map((period) => (
-              <tr key={period.title}>
-                <th scope='row'>{period.title}</th>
-                {series.map((item, column) => (
-                  <td key={item.key}>{formatValue(period.values[column] ?? 0)}</td>
+        {/* Tables ignore a 1 px height: the wrapper keeps it from adding scroll. */}
+        <div className='pc-sr-only'>
+          <table id={tableId}>
+            <caption>
+              {title}, {view?.label}
+            </caption>
+            <thead>
+              <tr>
+                <th scope='col'>Period</th>
+                {series.map((item) => (
+                  <th key={item.key} scope='col'>
+                    {item.label}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {periods.map((period) => (
+                <tr key={period.title}>
+                  <th scope='row'>{period.title}</th>
+                  {series.map((item, column) => (
+                    <td key={item.key}>{formatValue(period.values[column] ?? 0)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   )
