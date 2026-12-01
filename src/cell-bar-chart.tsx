@@ -111,7 +111,10 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
   const view = views.find(({ id }) => id === viewId) ?? views[0]
   const rows = Math.max(1, Math.round(max / step))
   const [plotRef, width] = useWidth<HTMLDivElement>()
-  const [active, setActive] = useState<number | null>(null)
+  // Like the recording, the last period under the pointer stays read out after the pointer
+  // leaves, and across a view change it follows the pointer's spot on the new grid.
+  const [pointerX, setPointerX] = useState<number | null>(null)
+  const [keyed, setKeyed] = useState<number | null>(null)
   // The tooltip keeps its side while it fits, and flips only at an edge.
   const [side, setSide] = useState<'left' | 'right'>('right')
   const tooltipRef = useRef<HTMLDivElement>(null)
@@ -123,28 +126,37 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
   const grid = current?.grid
   const periods = view?.periods ?? []
   const pitchX = grid && grid.columns.length > 0 ? width / grid.columns.length : 0
-  const pitchY = height / rows
+  const periodAt = (x: number): number | undefined =>
+    grid?.columns[Math.min(grid.columns.length - 1, Math.max(0, Math.floor(x / pitchX)))]?.period
+  const active = keyed ?? (pointerX === null || pitchX === 0 ? null : (periodAt(pointerX) ?? null))
 
   const selectView = (id: string): void => {
     if (props.view === undefined) setOwnView(id)
     props.onViewChange?.(id)
-    setActive(null)
   }
 
-  const show = (index: number): void => {
-    const x = grid ? (markerFor(grid, index, pitchX, pitchY, rows, step)?.x ?? 0) : 0
+  const flipSide = (index: number): void => {
+    const x = grid
+      ? (markerFor(grid, index, pitchX, periods[index]?.values[0] ?? 0, max, height)?.x ?? 0)
+      : 0
     const room = (tooltipRef.current?.offsetWidth ?? 150) + TOOLTIP_GAP
     if (side === 'right' && x + room > width) setSide('left')
     if (side === 'left' && x - room < 0) setSide('right')
-    setActive(index)
+  }
+
+  const show = (index: number): void => {
+    flipSide(index)
+    setKeyed(index)
   }
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     if (!grid || pitchX === 0) return
     const x = event.clientX - event.currentTarget.getBoundingClientRect().left
-    const column =
-      grid.columns[Math.min(grid.columns.length - 1, Math.max(0, Math.floor(x / pitchX)))]
-    if (column && column.period !== active) show(column.period)
+    const period = periodAt(x)
+    if (period === undefined || period === active) return
+    flipSide(period)
+    setKeyed(null)
+    setPointerX(x)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -157,7 +169,10 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
     }
     const next = keys[event.key]
     if (next === undefined) {
-      if (event.key === 'Escape') setActive(null)
+      if (event.key === 'Escape') {
+        setKeyed(null)
+        setPointerX(null)
+      }
       return
     }
     event.preventDefault()
@@ -166,7 +181,9 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
 
   const activePeriod = active === null ? undefined : periods[active]
   const marker =
-    grid && active !== null ? markerFor(grid, active, pitchX, pitchY, rows, step) : null
+    grid && active !== null
+      ? markerFor(grid, active, pitchX, periods[active]?.values[0] ?? 0, max, height)
+      : null
   const tooltipLeft = side === 'left'
 
   return (
@@ -236,9 +253,8 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
             aria-label={`${title}, ${view?.label ?? ''}. Use the arrow keys to read each period.`}
             aria-describedby={tableId}
             onPointerMove={onPointerMove}
-            onPointerLeave={() => setActive(null)}
             onFocus={() => show(active ?? Math.max(0, periods.length - 1))}
-            onBlur={() => setActive(null)}
+            onBlur={() => setKeyed(null)}
             onKeyDown={onKeyDown}
           >
             {width > 0 ? (
@@ -357,23 +373,20 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
   )
 }
 
-/** Where the crosshair and the dot sit for a period: its center and the top of its middle stack. */
+/** The crosshair sits mid-period; its dot marks the first series' value, as in the recording. */
 function markerFor(
   grid: CellGrid,
   period: number,
   pitchX: number,
-  pitchY: number,
-  rows: number,
-  step: number
+  value: number,
+  max: number,
+  height: number
 ): { x: number; y: number } | null {
   const start = grid.periodStarts[period]
   const end = grid.periodStarts[period + 1]
   if (start === undefined || end === undefined || end <= start) return null
-  const middle = (start + end) / 2
-  const touching = grid.columns.slice(Math.floor(middle - 0.5), Math.ceil(middle + 0.5))
-  const top = Math.max(0, ...touching.map((column) => column.top))
-  const cells = Math.min(rows, top / step)
-  return { x: middle * pitchX, y: (rows - cells) * pitchY }
+  const share = Math.min(1, Math.max(0, value / max))
+  return { x: ((start + end) / 2) * pitchX, y: height * (1 - share) }
 }
 
 function useLayers(view: CellBarView | undefined, rows: number, step: number): Layer[] {
