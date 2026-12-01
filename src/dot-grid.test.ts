@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+
+import { barPath, dotGrid, rowsFor, stepPoints } from './dot-grid'
+
+describe('dotGrid', () => {
+  it('fits whole dots and gives every bar whole columns', () => {
+    const grid = dotGrid(951, 184, 5, 30)
+    expect(grid.columns).toBe(190)
+    expect(grid.rows).toBe(36)
+    expect(grid.starts[0]).toBe(0)
+    expect(grid.starts[30]).toBe(190)
+    expect(grid.pitchX * grid.columns).toBeCloseTo(951)
+  })
+
+  it('leaves the last column of each bar as a gap', () => {
+    const grid = dotGrid(100, 20, 5, 2)
+    // 20 columns, 10 per bar: 9 dot columns of 2 rows each.
+    expect(barPath(grid, 0, 2).match(/M/g)).toHaveLength(18)
+  })
+
+  it('shows any value above zero with at least one row', () => {
+    expect(rowsFor(0.1, 100, 36)).toBe(1)
+    expect(rowsFor(0, 100, 36)).toBe(0)
+    expect(rowsFor(150, 100, 36)).toBe(36)
+  })
+
+  it('steps the previous line across each bar', () => {
+    const grid = dotGrid(100, 20, 5, 2)
+    expect(stepPoints(grid, [1, 2])).toBe('0,15 45,15 50,10 95,10')
+  })
+})
