@@ -259,9 +259,16 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
     setActive(next)
   }
 
+  // One weekday for a one-day bar, a `day – day` range for a week bar.
+  const barLabel = (bar: number): string => {
+    const start = dates[groups[bar] ?? 0]
+    const end = dates[(groups[bar + 1] ?? 0) - 1]
+    if (!start || !end) return ''
+    return start === end ? formats.weekday(start) : `${formats.day(start)} – ${formats.day(end)}`
+  }
+
   const shown = active ?? bars - 1
-  const shownStart = dates[groups[shown] ?? 0]
-  const shownEnd = dates[(groups[shown + 1] ?? 0) - 1]
+  const shownLabel = barLabel(shown)
   const shownValue = series.values[shown] ?? 0
   const shownPrevious = series.previous?.[shown]
   const dayChange =
@@ -381,13 +388,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
         </div>
         <div className='pc-dmc-readout'>
           <p className='pc-dmc-reading' aria-live='polite'>
-            {shownStart && shownEnd ? (
-              <span className='pc-dmc-ink'>
-                {shownStart === shownEnd
-                  ? formats.weekday(shownStart)
-                  : `${formats.day(shownStart)} – ${formats.day(shownEnd)}`}
-              </span>
-            ) : null}
+            {shownLabel ? <span className='pc-dmc-ink'>{shownLabel}</span> : null}
             <span>
               <span className='pc-dmc-ink'>{format(shownValue)}</span> {metric?.unit}
             </span>
@@ -496,13 +497,11 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
               </tr>
             </thead>
             <tbody>
-              {dates.map((date, bar) => (
-                <tr key={date}>
-                  <th scope='row'>{formats.weekday(date)}</th>
-                  <td>{format(metric?.values[bar] ?? 0)}</td>
-                  {metric?.previousValues ? (
-                    <td>{format(metric.previousValues[bar] ?? 0)}</td>
-                  ) : null}
+              {series.values.map((value, bar) => (
+                <tr key={groups[bar]}>
+                  <th scope='row'>{barLabel(bar)}</th>
+                  <td>{format(value)}</td>
+                  {series.previous ? <td>{format(series.previous[bar] ?? 0)}</td> : null}
                 </tr>
               ))}
             </tbody>
