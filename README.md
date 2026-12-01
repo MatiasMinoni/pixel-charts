@@ -9,7 +9,7 @@ Demo: https://matiasminoni.github.io/pixel-charts/
 Cada versión se publica como un tarball en las releases de GitHub (no en npm):
 
 ```sh
-pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.2/pixel-charts.tgz
+pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.3/pixel-charts.tgz
 ```
 
 Pide React 19. No trae dependencias ni CSS para importar: cada componente agrega su hoja de estilos con `<style precedence>` de React 19, que se deduplica y sale en el HTML del servidor.
