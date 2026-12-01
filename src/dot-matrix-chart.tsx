@@ -1,3 +1,5 @@
+'use client'
+
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
 import { useId, useMemo, useState } from 'react'

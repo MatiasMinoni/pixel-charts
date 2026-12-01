@@ -1,3 +1,143 @@
 # pixel-charts
 
-Componentes de gráficos para React: barras apiladas en celdas, barras de puntos con período anterior, y torta con porciones separadas.
+Componentes de gráficos para React: barras apiladas en celdas, barras de puntos con período anterior, ranking con barras de puntos y torta con porciones separadas.
+
+Demo: https://matiasminoni.github.io/pixel-charts/
+
+## Instalación
+
+Cada versión se publica como un tarball en las releases de GitHub (no en npm):
+
+```sh
+pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.0/pixel-charts.tgz
+```
+
+Pide React 19. No trae dependencias ni CSS para importar: cada componente agrega su hoja de estilos con `<style precedence>` de React 19, que se deduplica y sale en el HTML del servidor.
+
+## Uso
+
+Un archivo por componente, sin barrel:
+
+```tsx
+'use client'
+
+import { CellBarChart } from '@matiasminoni/pixel-charts/cell-bar-chart'
+import { DotMatrixChart } from '@matiasminoni/pixel-charts/dot-matrix-chart'
+import { ExplodedPie } from '@matiasminoni/pixel-charts/exploded-pie'
+import { RankedDotTable } from '@matiasminoni/pixel-charts/ranked-dot-table'
+```
+
+Son componentes de cliente (`'use client'`). En el App Router de Next se pueden renderizar desde un Server Component si las props son datos; las que son funciones (formatos, `score`, `onSelect`) obligan a usarlos dentro de un componente de cliente propio.
+
+### CellBarChart
+
+```tsx
+<CellBarChart
+  title='Sales trend'
+  total={{ label: 'Total Revenue', value: '$20,320' }}
+  series={[
+    { key: 'new', label: 'New User' },
+    { key: 'existing', label: 'Existing User' }
+  ]}
+  views={[
+    {
+      id: 'monthly',
+      label: 'Monthly',
+      periods: [{ label: 'JAN', title: 'Jan 2025', values: [8000, 4000] }]
+    }
+  ]}
+  max={60_000}
+  step={2_000}
+  actions={[{ label: 'Export CSV', onSelect: exportCsv }]}
+/>
+```
+
+- `series` va de arriba hacia abajo de la pila; la última queda en la base.
+- Cada período puede ocupar varias columnas (`columns`, una por día por ejemplo); el tooltip muestra `values`.
+- `max / step` es la cantidad de filas de celdas. `view` y `onViewChange` lo hacen controlado.
+
+### DotMatrixChart y RankedDotTable
+
+```tsx
+<DotMatrixChart
+  breadcrumb={['Marketing', 'Overview']}
+  comparison='Jun 7 – Jul 6'
+  range={{ options: [{ id: '7d', label: '7D' }, { id: '30d', label: '30D' }], value: range, onChange: setRange }}
+  dates={['2025-07-07' /* … un día por barra */]}
+  metrics={[
+    { id: 'leads', label: 'Leads', unit: 'leads', total: 1188, previousTotal: 1054, values, previousValues },
+    { id: 'cost', label: 'Cost per lead', unit: 'cost per lead', total: 21.82, previousTotal: 22.46, values: costs, previousValues: previousCosts, format: usd, lowerIsBetter: true }
+  ]}
+  annotations={[{ date: '2025-07-14', label: 'Summer sale' }]}
+/>
+
+<RankedDotTable
+  title='Channels'
+  rows={channels}
+  rowKey={(row) => row.name}
+  rowName={(row) => row.name}
+  columns={[{ id: 'leads', label: 'Leads', value: (row) => String(row.leads) }]}
+  rankings={[{ id: 'leads', label: 'Leads', column: 'leads', score: (row) => row.leads }]}
+/>
+```
+
+- `values` y `previousValues` van alineados día por día con `dates` (`YYYY-MM-DD`).
+- En una ranking, el puntaje más alto va primero y la barra es proporcional a él. Para un costo, `score: (row) => 1 / row.cost`.
+
+### ExplodedPie
+
+```tsx
+<ExplodedPie title='Traffic sources' slices={[{ key: 'direct', label: 'Direct', value: 56 }]} />
+```
+
+El gris de cada porción sigue su ranking por valor. `startAngle` gira la torta (grados, en sentido horario desde las 12).
+
+## Tema
+
+Todo se ajusta con variables CSS, sobre el componente o cualquier ancestro (también con clases de Tailwind como `[--pc-ink:var(--color-gray-50)]`). Los valores por defecto reproducen las grabaciones.
+
+| Variable                                                                                                     | Uso                                                                                             |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `--pc-font-sans`, `--pc-font-mono`                                                                           | Familias de letra (por defecto, la heredada y `ui-monospace`)                                   |
+| `--pc-ink`, `--pc-muted`, `--pc-line`, `--pc-card`, `--pc-hover`, `--pc-focus`, `--pc-on-ink`                | Texto, texto secundario, bordes, fondo de tarjeta, resaltado, foco y texto sobre tinta          |
+| `--pc-good`, `--pc-bad`                                                                                      | Variaciones a favor y en contra                                                                 |
+| `--pc-cbc-frame`, `--pc-cbc-empty`, `--pc-cbc-cell-0`, `--pc-cbc-cell-1`, `--pc-cbc-key-0`, `--pc-cbc-key-1` | Marco, celdas vacías, celdas y marcadores de cada serie                                         |
+| `--pc-dmc-page`, `--pc-dmc-empty`, `--pc-dmc-dot`, `--pc-dmc-dot-dim`, `--pc-dmc-previous`, `--pc-dmc-note`  | Fondo, puntos vacíos, barras, barras atenuadas, período anterior y anotaciones                  |
+| `--pc-rdt-dot`, `--pc-rdt-rest`                                                                              | Puntos llenos y vacíos del ranking                                                              |
+| `--pc-pie-dark`, `--pc-pie-light`, `--pc-pie-dim`, `--pc-pie-label-light`                                    | Extremos de la escala de grises, opacidad de lo no resaltado y etiqueta sobre porciones oscuras |
+
+Modo oscuro, por ejemplo:
+
+```css
+.dark {
+  --pc-ink: #f4f4f5;
+  --pc-muted: #a1a1aa;
+  --pc-line: #27272a;
+  --pc-card: #18181b;
+  --pc-on-ink: #09090b;
+  --pc-cbc-frame: #111113;
+  --pc-cbc-empty: #232326;
+  --pc-cbc-cell-0: #52525b;
+  --pc-dmc-page: #09090b;
+  --pc-dmc-empty: #27272a;
+  --pc-pie-dark: #f4f4f5;
+  --pc-pie-light: #52525b;
+  --pc-pie-label-light: #09090b;
+}
+```
+
+## Accesibilidad
+
+- Con el foco en un gráfico, las flechas recorren columnas o días y muestran el mismo tooltip o lectura; las filas de la leyenda de la torta reciben el foco.
+- Cada gráfico tiene `aria-label`, una región `aria-live` y una tabla de datos oculta.
+- Con `prefers-reduced-motion` no hay animaciones.
+
+## Desarrollo
+
+```sh
+pnpm install
+pnpm demo      # demo en http://localhost:5173
+pnpm build     # dist/ con ESM y tipos
+```
+
+Para publicar una versión: subir `version` en `package.json`, y empujar el tag `vX.Y.Z`; la release se arma sola.

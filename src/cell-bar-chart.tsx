@@ -1,3 +1,5 @@
+'use client'
+
 import type { CellGrid } from './cell-grid'
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 
