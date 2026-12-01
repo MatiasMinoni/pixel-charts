@@ -5,6 +5,7 @@ import { CellBarChart } from './cell-bar-chart'
 import { DotMatrixChart } from './dot-matrix-chart'
 import { ExplodedPie } from './exploded-pie'
 import { RankedDotTable } from './ranked-dot-table'
+import { StatCard } from './stat-card'
 
 // Server rendering has no DOM: every component must render its frame, styles and data table.
 describe('server rendering', () => {
@@ -82,5 +83,20 @@ describe('server rendering', () => {
     )
     expect(html).toContain('75%')
     expect(html).toContain('25%')
+  })
+
+  it('renders StatCard with the highest bar dark and the change in words', () => {
+    const html = renderToString(
+      <StatCard
+        label='Total orders'
+        value='10,320'
+        unit='Orders'
+        trend={[2, 5, 3]}
+        change={{ value: '+0,94', label: 'last year', direction: 'up' }}
+      />
+    )
+    expect(html).toContain('pixel-charts-stat-card')
+    expect(html).toContain('<path class="pc-stat-peak" d="M5.5 1V26"></path>')
+    expect(html).toContain('pc-sr-only">Up </span><span class="pc-stat-change">+0,94</span>')
   })
 })

@@ -57,3 +57,14 @@ body {
   min-height: 419px;
   margin-left: 6.5px;
 }
+
+.demo-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 220.3px);
+  gap: 10.2px;
+  padding-left: 14.3px;
+}
+
+.demo-stats-narrow {
+  grid-template-columns: repeat(2, 143.4px);
+}

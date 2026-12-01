@@ -15,6 +15,7 @@ import { ExplodedPie } from '../src/exploded-pie'
 
 import { Marketing } from './marketing'
 import { salesViews } from './sales-data'
+import { Stats } from './stats'
 
 const salesSeries = [
   { key: 'new', label: 'New User' },
@@ -35,6 +36,8 @@ const only = new URLSearchParams(window.location.search).get('only')
 function Demo(): React.ReactNode {
   return (
     <main className='demo'>
+      {only === null || only === 'stats' ? <Stats narrow={false} /> : null}
+      {only === 'stats-narrow' ? <Stats narrow /> : null}
       {only === null || only === 'sales' ? <Sales /> : null}
       {only === null || only === 'marketing' ? <Marketing /> : null}
       {only === null || only === 'traffic' ? (

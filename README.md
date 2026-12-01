@@ -25,6 +25,7 @@ import { CellBarChart } from '@matiasminoni/pixel-charts/cell-bar-chart'
 import { DotMatrixChart } from '@matiasminoni/pixel-charts/dot-matrix-chart'
 import { ExplodedPie } from '@matiasminoni/pixel-charts/exploded-pie'
 import { RankedDotTable } from '@matiasminoni/pixel-charts/ranked-dot-table'
+import { StatCard } from '@matiasminoni/pixel-charts/stat-card'
 ```
 
 Son componentes de cliente (`'use client'`). En el App Router de Next se pueden renderizar desde un Server Component si las props son datos; las que son funciones (formatos, `score`, `onSelect`) obligan a usarlos dentro de un componente de cliente propio.
@@ -92,6 +93,20 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 
 El gris de cada porción sigue su ranking por valor. `startAngle` gira la torta (grados, en sentido horario desde las 12).
 
+### StatCard
+
+```tsx
+<StatCard
+  label='Total orders'
+  value='10,320'
+  unit='Orders'
+  trend={[17, 22, 19, 41, 22, 17, 16, 13, 11]}
+  change={{ value: '+0,94', label: 'last year', direction: 'up' }}
+/>
+```
+
+Tarjeta de KPI con mini barras: la más alta va en negro. El rótulo pasa a dos líneas y la unidad se corta con elipsis cuando la tarjeta es angosta. No usa hooks, así que también se puede renderizar como Server Component. La grilla de tarjetas la arma la app.
+
 ## Tema
 
 Todo se ajusta con variables CSS, sobre el componente o cualquier ancestro (también con clases de Tailwind como `[--pc-ink:var(--color-gray-50)]`). Los valores por defecto reproducen las grabaciones.
@@ -105,6 +120,7 @@ Todo se ajusta con variables CSS, sobre el componente o cualquier ancestro (tamb
 | `--pc-dmc-page`, `--pc-dmc-empty`, `--pc-dmc-dot`, `--pc-dmc-dot-dim`, `--pc-dmc-previous`, `--pc-dmc-note`  | Fondo, puntos vacíos, barras, barras atenuadas, período anterior y anotaciones                  |
 | `--pc-rdt-dot`, `--pc-rdt-rest`                                                                              | Puntos llenos y vacíos del ranking                                                              |
 | `--pc-pie-dark`, `--pc-pie-light`, `--pc-pie-dim`, `--pc-pie-label-light`                                    | Extremos de la escala de grises, opacidad de lo no resaltado y etiqueta sobre porciones oscuras |
+| `--pc-stat-frame`, `--pc-stat-bar`, `--pc-stat-unit`, `--pc-stat-arrow`, `--pc-stat-arrow-bg`                | Marco de la tarjeta, barras claras, unidad y flecha del pie                                     |
 
 Modo oscuro, por ejemplo:
 

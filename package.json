@@ -29,6 +29,10 @@
       "types": "./dist/ranked-dot-table.d.ts",
       "default": "./dist/ranked-dot-table.js"
     },
+    "./stat-card": {
+      "types": "./dist/stat-card.d.ts",
+      "default": "./dist/stat-card.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
