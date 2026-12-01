@@ -140,4 +140,17 @@ pnpm demo      # demo en http://localhost:5173
 pnpm build     # dist/ con ESM y tipos
 ```
 
-Para publicar una versión: subir `version` en `package.json`, y empujar el tag `vX.Y.Z`; la release se arma sola.
+Para publicar una versión, con `version` ya subida en `package.json`:
+
+```sh
+pnpm build && pnpm pack --out pixel-charts.tgz
+gh release create vX.Y.Z pixel-charts.tgz --generate-notes
+```
+
+La demo se publica en GitHub Pages desde la rama `gh-pages`:
+
+```sh
+pnpm demo:build
+git -C demo/dist init -q && git -C demo/dist add -A && git -C demo/dist commit -qm demo
+git -C demo/dist push -f https://github.com/MatiasMinoni/pixel-charts.git HEAD:gh-pages
+```
