@@ -1,0 +1,13 @@
+body {
+  margin: 0;
+  background: #f7f7fa;
+  font-family: 'Geist Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  --pc-font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+.demo {
+  display: grid;
+  gap: 48px;
+  padding: 26px 10px;
+}
