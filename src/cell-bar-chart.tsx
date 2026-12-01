@@ -112,6 +112,9 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
   const rows = Math.max(1, Math.round(max / step))
   const [plotRef, width] = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number | null>(null)
+  // The tooltip keeps its side while it fits, and flips only at an edge.
+  const [side, setSide] = useState<'left' | 'right'>('right')
+  const tooltipRef = useRef<HTMLDivElement>(null)
   const tableId = useId()
 
   // The previous view stays under the new one while it fades in, so every cell blends its color.
@@ -128,12 +131,20 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
     setActive(null)
   }
 
+  const show = (index: number): void => {
+    const x = grid ? (markerFor(grid, index, pitchX, pitchY, rows, step)?.x ?? 0) : 0
+    const room = (tooltipRef.current?.offsetWidth ?? 150) + TOOLTIP_GAP
+    if (side === 'right' && x + room > width) setSide('left')
+    if (side === 'left' && x - room < 0) setSide('right')
+    setActive(index)
+  }
+
   const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     if (!grid || pitchX === 0) return
     const x = event.clientX - event.currentTarget.getBoundingClientRect().left
     const column =
       grid.columns[Math.min(grid.columns.length - 1, Math.max(0, Math.floor(x / pitchX)))]
-    if (column && column.period !== active) setActive(column.period)
+    if (column && column.period !== active) show(column.period)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -150,13 +161,13 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
       return
     }
     event.preventDefault()
-    setActive(next)
+    show(next)
   }
 
   const activePeriod = active === null ? undefined : periods[active]
   const marker =
     grid && active !== null ? markerFor(grid, active, pitchX, pitchY, rows, step) : null
-  const tooltipLeft = marker !== null && marker.x > width / 2
+  const tooltipLeft = side === 'left'
 
   return (
     <section className={['pc-cbc', className].filter(Boolean).join(' ')} style={style}>
@@ -226,7 +237,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
             aria-describedby={tableId}
             onPointerMove={onPointerMove}
             onPointerLeave={() => setActive(null)}
-            onFocus={() => setActive(active ?? Math.max(0, periods.length - 1))}
+            onFocus={() => show(active ?? Math.max(0, periods.length - 1))}
             onBlur={() => setActive(null)}
             onKeyDown={onKeyDown}
           >
@@ -257,10 +268,11 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
                 />
                 {activePeriod ? (
                   <div
+                    ref={tooltipRef}
                     className='pc-cbc-tooltip'
                     aria-hidden='true'
                     style={{
-                      transform: `translate(calc(${marker.x}px ${tooltipLeft ? `- 100% - ${TOOLTIP_GAP}` : `+ ${TOOLTIP_GAP}`}px),calc(${marker.y}px - 50%))`
+                      transform: `translate(calc(${marker.x}px ${tooltipLeft ? `- 100% - ${TOOLTIP_GAP}` : `+ ${TOOLTIP_GAP}`}px),clamp(0px,calc(${marker.y}px - 50%),calc(${height}px - 100%)))`
                     }}
                   >
                     <p className='pc-cbc-tooltip-title'>{activePeriod.title}</p>
@@ -499,7 +511,7 @@ const css = `
 .pc-cbc-menu{position:relative}
 .pc-cbc-menu-button{display:grid;place-items:center;width:27px;height:27px;border:1px solid var(--_line);border-radius:50%;background:var(--_card);color:var(--_ink);cursor:pointer;padding:0}
 .pc-cbc-menu-button svg{fill:currentColor}
-.pc-cbc-menu-list{position:absolute;right:-6px;top:calc(100% + 6px);z-index:3;min-width:104px;margin:0;padding:4px;list-style:none;background:var(--_card);border:1px solid var(--_line);border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0/.08)}
+.pc-cbc-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:3;min-width:104px;white-space:nowrap;margin:0;padding:4px;list-style:none;background:var(--_card);border:1px solid var(--_line);border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0/.08)}
 .pc-cbc-menu-item{display:block;width:100%;padding:4px 6px;border:0;border-radius:5px;background:none;font:inherit;font-size:11.5px;color:var(--_ink);text-align:left;cursor:pointer}
 .pc-cbc-menu-item:hover,.pc-cbc-menu-item:focus-visible{background:var(--pc-hover,#f2f2f2);outline:none}
 .pc-cbc-card{position:relative;background:var(--_card);border:1px solid var(--_line);border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.04);padding:20px 18px 18px 20px}

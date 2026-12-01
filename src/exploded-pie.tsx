@@ -165,14 +165,14 @@ const css = `
 .pc-pie-svg{flex:none;display:block;margin-left:2px;overflow:visible}
 .pc-pie-slice{transition:transform ${ease},opacity ${ease};cursor:default}
 .pc-pie-slice path{transition:fill ${ease}}
-.pc-pie[data-hover] .pc-pie-slice:not([data-active]),.pc-pie[data-hover] .pc-pie-row:not([data-active]) .pc-pie-swatch{opacity:var(--pc-pie-dim,.57)}
+.pc-pie[data-hover] .pc-pie-slice:not([data-active]){opacity:var(--pc-pie-dim,.57)}
 .pc-pie-share{font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:var(--_ink);pointer-events:none}
 .pc-pie-share-light{fill:var(--pc-pie-label-light,#fff)}
 .pc-pie-legend{flex:1;margin-top:3.5px!important;max-width:319px;margin:0;padding:0;list-style:none}
 .pc-pie-row{display:flex;align-items:center;gap:10px;height:33px;margin:0 0 7px;padding:0 8px 0 9px;border-radius:7px;font-size:13px;outline:none;transition:background-color ${ease}}
 .pc-pie-row[data-active]{background:var(--pc-hover,#f2f2f2)}
 .pc-pie-row:focus-visible{box-shadow:0 0 0 2px var(--pc-focus,#0a0a0a)}
-.pc-pie-swatch{flex:none;width:10px;height:10px;border-radius:3px;transition:opacity ${ease}}
+.pc-pie-swatch{flex:none;width:10px;height:10px;border-radius:3px}
 .pc-pie-name{flex:1}
 .pc-pie-value{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 `

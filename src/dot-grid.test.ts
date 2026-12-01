@@ -18,6 +18,12 @@ describe('dotGrid', () => {
     expect(barPath(grid, 0, 2).match(/M/g)).toHaveLength(18)
   })
 
+  it('drops the gap when bars are narrower than three columns', () => {
+    const grid = dotGrid(100, 20, 5, 10)
+    // 20 columns for 10 bars: each bar keeps both of its columns.
+    expect(barPath(grid, 0, 1).match(/M/g)).toHaveLength(2)
+  })
+
   it('shows any value above zero with at least one row', () => {
     expect(rowsFor(0.1, 100, 36)).toBe(1)
     expect(rowsFor(0, 100, 36)).toBe(0)
