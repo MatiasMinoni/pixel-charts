@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'reac
 import { useId, useMemo, useState } from 'react'
 
 import { baseCss, Style } from './base-style'
-import { backgroundPath, barPath, dotGrid, rowsFor, stepPoints } from './dot-grid'
+import { backgroundPath, barColumns, barPath, dotGrid, rowsFor, stepPoints } from './dot-grid'
 import { useWidth } from './use-width'
 
 export interface DotMatrixMetric {
@@ -329,8 +329,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
             ? annotations.map((annotation) => {
                 const bar = dates.indexOf(annotation.date)
                 if (bar < 0) return null
-                const start = grid.starts[bar] ?? 0
-                const end = (grid.starts[bar + 1] ?? start) - 1
+                const [start, end] = barColumns(grid, bar)
                 return (
                   <span
                     key={annotation.date}
@@ -349,8 +348,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
           {grid
             ? axisDays(bars).map((bar, index, list) => {
                 const date = dates[bar]
-                const start = grid.starts[bar] ?? 0
-                const end = (grid.starts[bar + 1] ?? start) - 1
+                const [start, end] = barColumns(grid, bar)
                 const edge = index === 0 ? 'start' : index === list.length - 1 ? 'end' : undefined
                 return date ? (
                   <li
@@ -403,8 +401,9 @@ const css = `
 .pc-dmc-pill[aria-pressed="true"]{background:var(--_ink);color:var(--pc-on-ink,#fff)}
 .pc-dmc-content{padding:18px 22px 0}
 .pc-dmc-period{margin:0;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
-.pc-dmc-headline{max-width:270px;margin:13px 0 0;font-size:26px;font-weight:500;line-height:30px;letter-spacing:-.02em}
+.pc-dmc-headline{max-width:300px;margin:13px 0 0;font-size:26px;font-weight:500;line-height:30px;letter-spacing:-.02em}
 .pc-dmc-soft{color:var(--pc-dmc-soft,#5a5a5b)}
+.pc-dmc-headline>span{white-space:nowrap}
 .pc-dmc-good{color:var(--pc-good,#15803d)}
 .pc-dmc-bad{color:var(--pc-bad,#dc2626)}
 .pc-dmc-tabs{position:relative;display:grid;grid-auto-columns:1fr;grid-auto-flow:column;margin-top:20px;border-top:1px solid var(--_line)}

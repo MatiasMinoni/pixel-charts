@@ -25,26 +25,52 @@ const days = Array.from({ length: SPAN }, (_, index) =>
 )
 
 const leads = days.map((_, index) => {
+  // May 7: the 90-day readout of Aug 5 compares against it, and the recording shows 34.
+  if (index === SPAN - 91) return 34
   const fromEnd = SPAN - index
   return fromEnd <= lastSixtyLeads.length
     ? (lastSixtyLeads[lastSixtyLeads.length - fromEnd] ?? 0)
     : Math.round(24 + index * 0.06 + noise(index) * 14)
 })
 
-/** Conversion rate per day; the last day and its comparison day match the recording. */
-const conversion = days.map((_, index) => {
-  if (index === SPAN - 1) return 46 / 3407
-  if (index === SPAN - 31) return 34 / 2579
-  return 0.0105 + index * 0.000_012 + noise(index + 500) * 0.0035
-})
+/** The other metrics of Jun 7 – Aug 5, read off the recording the same way. */
+const lastSixtyVisitors = [
+  2115, 2338, 2937, 3149, 3407, 2937, 3149, 2632, 2115, 2761, 3407, 3536, 3278, 3536, 2115, 2115,
+  2937, 2937, 3278, 3055, 3407, 2455, 2867, 3278, 2937, 2937, 3536, 3278, 2338, 2579, 3055, 3055,
+  3290, 3290, 3524, 2232, 2232, 3407, 3407, 3524, 3642, 3524, 2467, 2585, 3172, 3759, 3642, 3642,
+  3407, 2350, 2232, 3407, 3172, 3407, 3407, 3759, 2467, 2702, 3877, 3407
+]
+const lastSixtyConversion = [
+  0.01304, 0.01131, 0.01055, 0.01131, 0.01304, 0.01131, 0.01131, 0.01055, 0.01304, 0.01264, 0.01223,
+  0.01223, 0.0127, 0.01177, 0.01304, 0.01131, 0.01177, 0.01131, 0.01097, 0.01097, 0.01304, 0.01223,
+  0.0127, 0.01223, 0.01177, 0.01346, 0.01177, 0.01177, 0.01131, 0.0132, 0.0135, 0.01181, 0.01223,
+  0.01223, 0.01181, 0.0135, 0.0135, 0.01097, 0.01266, 0.01266, 0.01266, 0.01139, 0.01223, 0.01266,
+  0.0135, 0.01223, 0.01139, 0.01139, 0.01266, 0.01181, 0.01223, 0.01308, 0.01139, 0.01223, 0.01223,
+  0.01392, 0.0135, 0.01266, 0.01181, 0.0135
+]
+const lastSixtyCost = [
+  21.14, 23.75, 25.17, 22.01, 22.88, 22.88, 25.17, 25.17, 24.77, 24.38, 21.14, 22.01, 19.72, 21.14,
+  17.99, 23.75, 23.75, 25.17, 22.88, 26.03, 20.51, 22.01, 23.19, 24.38, 23.75, 18.85, 24.38, 23.75,
+  25.17, 20.56, 22.09, 25.24, 22.88, 22.09, 23.67, 22.09, 22.09, 22.88, 22.09, 20.51, 22.88, 26.03,
+  19.72, 19.72, 21.3, 20.51, 25.24, 25.24, 22.09, 22.09, 21.3, 22.88, 23.67, 19.72, 22.88, 18.14,
+  18.93, 21.3, 22.09, 21.3
+]
 
-const costPerLead = days.map((_, index) => {
-  if (index === SPAN - 1) return 21.3
-  if (index === SPAN - 31) return 20.56
-  return 19.5 + noise(index + 900) * 5 - index * 0.004
-})
+/** Each series: the days read off the recording, and generated ones before them. */
+const withRecording = (lastSixty: number[], older: (index: number) => number): number[] =>
+  days.map((_, index) => {
+    const fromEnd = SPAN - index
+    return fromEnd <= lastSixty.length ? (lastSixty[lastSixty.length - fromEnd] ?? 0) : older(index)
+  })
 
-const visitors = leads.map((value, index) => Math.round(value / (conversion[index] ?? 1)))
+const conversion = withRecording(
+  lastSixtyConversion,
+  (index) => 0.0105 + noise(index + 500) * 0.0035
+)
+const costPerLead = withRecording(lastSixtyCost, (index) => 20 + noise(index + 900) * 6)
+const visitors = withRecording(lastSixtyVisitors, (index) =>
+  Math.round((leads[index] ?? 0) / (conversion[index] ?? 1))
+)
 
 export interface RangeData {
   id: string

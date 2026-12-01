@@ -24,6 +24,8 @@ export interface ExplodedPieProps {
   /** Width of the straight gap between slices. */
   gap?: number
   cornerRadius?: number
+  /** Radius of the inner tip of each slice under half the pie. */
+  tipRadius?: number
   /** How far the highlighted slice moves out. */
   lift?: number
   className?: string
@@ -47,6 +49,7 @@ export function ExplodedPie(props: ExplodedPieProps): ReactNode {
     radius = 121,
     gap = 7.5,
     cornerRadius = 12,
+    tipRadius = 14,
     lift = 7.5,
     className,
     style
@@ -61,10 +64,11 @@ export function ExplodedPie(props: ExplodedPieProps): ReactNode {
         radius,
         gap,
         cornerRadius,
+        tipRadius,
         startAngle,
-        labelInset: 10
+        labelInset: 13.5
       }),
-    [slices, radius, gap, cornerRadius, startAngle]
+    [slices, radius, gap, cornerRadius, tipRadius, startAngle]
   )
   const ranks = useMemo(() => {
     const order = slices
@@ -159,20 +163,20 @@ export function ExplodedPie(props: ExplodedPieProps): ReactNode {
 const ease = '220ms cubic-bezier(.2,.7,.5,1)'
 
 const css = `
-.pc-pie{--_ink:var(--pc-ink,#0a0a0a);font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-card,#fdfdfd);border:1px solid var(--pc-line,#ececec);border-radius:12px;padding:33px 32px 32px;box-sizing:border-box}
+.pc-pie{--_ink:var(--pc-ink,#0a0a0a);font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-card,#fdfdfd);border:1px solid var(--pc-line,#ececec);border-radius:12px;padding:33px 32px 32px 31px;box-sizing:border-box}
 .pc-pie-title{margin:0;font-size:15px;font-weight:500;letter-spacing:-.01em}
-.pc-pie-body{display:flex;align-items:center;gap:36.5px;margin-top:23px}
-.pc-pie-svg{flex:none;display:block;margin-left:2px;overflow:visible}
+.pc-pie-body{display:flex;align-items:center;gap:40.5px;margin-top:23px}
+.pc-pie-svg{flex:none;display:block;overflow:visible}
 .pc-pie-slice{transition:transform ${ease},opacity ${ease};cursor:default}
 .pc-pie-slice path{transition:fill ${ease}}
-.pc-pie[data-hover] .pc-pie-slice:not([data-active]),.pc-pie[data-hover] .pc-pie-row:not([data-active]) .pc-pie-swatch{opacity:var(--pc-pie-dim,.57)}
+.pc-pie[data-hover] .pc-pie-slice:not([data-active]){opacity:var(--pc-pie-dim,.57)}
 .pc-pie-share{font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:var(--_ink);pointer-events:none}
 .pc-pie-share-light{fill:var(--pc-pie-label-light,#fff)}
-.pc-pie-legend{flex:1;margin-top:3.5px!important;max-width:319px;margin:0;padding:0;list-style:none}
+.pc-pie-legend{flex:1;margin-top:7.5px!important;max-width:319px;margin:0;padding:0;list-style:none}
 .pc-pie-row{display:flex;align-items:center;gap:10px;height:33px;margin:0 0 7px;padding:0 8px 0 9px;border-radius:7px;font-size:13px;outline:none;transition:background-color ${ease}}
 .pc-pie-row[data-active]{background:var(--pc-hover,#f2f2f2)}
 .pc-pie-row:focus-visible{box-shadow:0 0 0 2px var(--pc-focus,#0a0a0a)}
-.pc-pie-swatch{flex:none;width:10px;height:10px;border-radius:3px;transition:opacity ${ease}}
+.pc-pie-swatch{flex:none;width:10px;height:10px;border-radius:3px}
 .pc-pie-name{flex:1}
 .pc-pie-value{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 `

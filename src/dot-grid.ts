@@ -38,10 +38,17 @@ export function rowsFor(value: number, max: number, rows: number): number {
   return Math.min(rows, Math.max(1, Math.round((value / max) * rows)))
 }
 
-/** The dots of one bar: its columns but the last, which stays a gap. */
-export function barPath(grid: DotGrid, bar: number, height: number): string {
+/** Columns a bar fills: all of its own but the last, kept as a gap when the bar is 3 or wider. */
+export function barColumns(grid: DotGrid, bar: number): [number, number] {
   const start = grid.starts[bar] ?? 0
-  const end = Math.max(start + 1, (grid.starts[bar + 1] ?? start) - 1)
+  const next = grid.starts[bar + 1] ?? start
+  const wide = grid.columns / Math.max(1, grid.starts.length - 1) >= 3
+  return [start, Math.max(start + 1, wide ? next - 1 : next)]
+}
+
+/** The dots of one bar. */
+export function barPath(grid: DotGrid, bar: number, height: number): string {
+  const [start, end] = barColumns(grid, bar)
   const parts: string[] = []
   for (let column = start; column < end; column += 1) {
     for (let row = 0; row < height; row += 1) parts.push(dot(grid, column, row))
@@ -55,8 +62,7 @@ export function barPath(grid: DotGrid, bar: number, height: number): string {
 export function stepPoints(grid: DotGrid, heights: readonly number[]): string {
   const points: string[] = []
   heights.forEach((height, bar) => {
-    const start = grid.starts[bar] ?? 0
-    const end = Math.max(start + 1, (grid.starts[bar + 1] ?? start) - 1)
+    const [start, end] = barColumns(grid, bar)
     const y = round((grid.rows - height) * grid.pitchY)
     points.push(`${round(start * grid.pitchX)},${y}`, `${round(end * grid.pitchX)},${y}`)
   })

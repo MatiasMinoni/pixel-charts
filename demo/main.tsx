@@ -24,8 +24,8 @@ const salesSeries = [
 const trafficSources = [
   { key: 'direct', label: 'Direct', value: 56.2 },
   { key: 'organic', label: 'Organic search', value: 24.4 },
-  { key: 'referral', label: 'Referral', value: 12.9 },
-  { key: 'social', label: 'Social', value: 6.4 }
+  { key: 'referral', label: 'Referral', value: 13.1 },
+  { key: 'social', label: 'Social', value: 6.3 }
 ]
 
 const noop = (): void => undefined
@@ -42,7 +42,7 @@ function Demo(): React.ReactNode {
           className='demo-traffic'
           title='Traffic sources'
           slices={trafficSources}
-          startAngle={23}
+          startAngle={22.7}
         />
       ) : null}
     </main>

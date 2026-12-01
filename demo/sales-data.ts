@@ -221,7 +221,7 @@ export const salesViews: CellBarView[] = [
       {
         label: 'JUL',
         title: 'Jul 2025',
-        values: [24000, 10000],
+        values: [24000, 16000],
         columns: [
           [12000, 8000],
           [16000, 10000],
