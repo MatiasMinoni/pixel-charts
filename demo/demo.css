@@ -68,3 +68,25 @@ body {
 .demo-stats-narrow {
   grid-template-columns: repeat(2, 143.4px);
 }
+
+.demo-narrow {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+}
+
+.demo-narrow > * {
+  width: 310px;
+}
+
+/* The panel's card at 1440 px, shown only when it fits. */
+.demo-narrow > .demo-narrow-wide {
+  display: none;
+  width: 474px;
+}
+
+@media (min-width: 500px) {
+  .demo-narrow > .demo-narrow-wide {
+    display: block;
+  }
+}

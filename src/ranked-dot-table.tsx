@@ -120,7 +120,7 @@ export function RankedDotTable<Row>(props: RankedDotTableProps<Row>): ReactNode 
           {sorted.map(({ row, score }, index) => (
             <tr key={rowKey(row)}>
               <td className='pc-rdt-rank-cell'>{pad(index + 1)}</td>
-              <th scope='row' className='pc-rdt-name'>
+              <th scope='row' className='pc-rdt-name' title={rowName(row)}>
                 {rowName(row)}
               </th>
               <td className='pc-rdt-leader' aria-hidden='true'>
@@ -148,7 +148,7 @@ export function RankedDotTable<Row>(props: RankedDotTableProps<Row>): ReactNode 
 
 const css = `
 .pc-rdt{--_ink:var(--pc-ink,#0a0a0a);--_muted:var(--pc-muted,#656565);--_line:var(--pc-line,#ebebed);--_mono:var(--pc-font-mono,ui-monospace,monospace);
-  font-family:var(--pc-font-sans,inherit);color:var(--_ink)}
+  font-family:var(--pc-font-sans,inherit);color:var(--_ink);container-type:inline-size}
 .pc-rdt-head{display:flex;align-items:center;justify-content:space-between;height:28px}
 .pc-rdt-title{margin:0;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase}
 .pc-rdt-rank{display:flex;align-items:center;gap:2px;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
@@ -163,7 +163,7 @@ const css = `
 .pc-rdt-table tbody tr>*{height:35.3px}
 .pc-rdt-rank-cell{width:33px;font:400 8.5px/1 var(--_mono);color:var(--_muted)}
 .pc-rdt-name{width:120px}
-tbody .pc-rdt-name{font-size:11.5px;font-weight:500}
+tbody .pc-rdt-name{overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:500}
 .pc-rdt-leader{padding-right:19px!important}
 .pc-rdt-leader::before{content:"";display:block;height:3px;margin-bottom:-3px;background:radial-gradient(circle,var(--pc-rdt-rest,#d2d2d6) .55px,transparent .9px) 0 50%/5px 3px repeat-x}
 .pc-rdt-dots{display:block;height:3px;background:radial-gradient(circle,var(--pc-rdt-dot,var(--_ink)) .95px,transparent 1.35px) 0 50%/5px 3px repeat-x;transition:width 240ms cubic-bezier(.3,.9,.4,1)}
@@ -173,4 +173,18 @@ tbody .pc-rdt-name{font-size:11.5px;font-weight:500}
 thead .pc-rdt-number{font-size:9.5px}
 .pc-rdt-table .pc-rdt-number[data-ranked]{color:var(--_ink)}
 tbody .pc-rdt-number[data-ranked]{font-weight:600}
+@container (max-width:520px){
+.pc-rdt-head{flex-wrap:wrap;height:auto;min-height:28px;gap:4px 12px}
+.pc-rdt-table{table-layout:auto}
+.pc-rdt-rank-cell{width:auto;padding-right:10px!important}
+.pc-rdt-name{width:70%;max-width:0;padding-right:8px!important}
+.pc-rdt-leader{width:30%;max-width:0;padding-right:12px!important}
+.pc-rdt-number,.pc-rdt-number:nth-child(4),.pc-rdt-number:last-child{width:auto;padding-left:12px!important}
+thead .pc-rdt-number{white-space:normal!important}
+}
+@container (max-width:380px){
+.pc-rdt-name{width:100%}
+.pc-rdt-leader{width:0;padding:0!important}
+.pc-rdt-leader>*,.pc-rdt-leader::before{display:none}
+}
 `

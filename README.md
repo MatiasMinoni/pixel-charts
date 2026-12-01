@@ -83,6 +83,10 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 ```
 
 - `values` y `previousValues` van alineados día por día con `dates` (`YYYY-MM-DD`).
+- `previousTotal` y `previousValues` son opcionales: sin ellos no se muestra la línea del período anterior, ni la variación, ni "from", "prev" o la leyenda "previous".
+- `labels` reemplaza todos los textos fijos (titular, "N days", "vs", "from", "prev" y los de lectores de pantalla). Para traducir algunos, partir de los de fábrica: `labels={{ ...dotMatrixLabels, from: 'desde', days: (n) => n + ' días' }}`.
+- Las pestañas de métricas se desplazan en horizontal cuando no entran (4 a 8 KPIs en 390 px).
+- En contenedores angostos, RankedDotTable corta los nombres con elipsis (el nombre completo queda en `title`) y achica la columna de puntos hasta ocultarla; ExplodedPie pone la leyenda debajo de la torta. Las dos cosas usan container queries, no el ancho de la ventana.
 - En una ranking, el puntaje más alto va primero y la barra es proporcional a él. Para un costo, `score: (row) => 1 / row.cost`.
 
 ### ExplodedPie
