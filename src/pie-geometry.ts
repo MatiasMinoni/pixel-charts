@@ -16,6 +16,8 @@ export interface PieGeometryInput {
   radius: number
   gap: number
   cornerRadius: number
+  /** Radius of the inner tip of slices under 180°. */
+  tipRadius: number
   /** Degrees clockwise from 12 o'clock where the first slice starts. */
   startAngle: number
   /** Space between the label and the inner tip of a thin slice. */
@@ -92,12 +94,15 @@ function sliceShape(a0: number, a1: number, input: PieGeometryInput): SliceShape
       labelRadius: radius / 2
     }
   }
-  const tangent = corner / Math.tan(sweep / 2)
-  const tipStart = lineAt(a0, 1, tipDistance * Math.cos(sweep / 2) + tangent)
-  const tipEnd = lineAt(a1, -1, tipDistance * Math.cos(sweep / 2) + tangent)
-  const inner = tipDistance + corner / sinHalf - corner
+  // The tip fillet may be larger than the outer ones, as long as it ends before they start.
+  const tipFrom = tipDistance * Math.cos(sweep / 2)
+  const tip = Math.min(input.tipRadius, Math.max(corner, (along - tipFrom) * Math.tan(sweep / 2)))
+  const tangent = tip / Math.tan(sweep / 2)
+  const tipStart = lineAt(a0, 1, tipFrom + tangent)
+  const tipEnd = lineAt(a1, -1, tipFrom + tangent)
+  const inner = tipDistance + tip / sinHalf - tip
   return {
-    path: `M${at(tipStart)}${outer}L${at(tipEnd)}A${format(corner)} ${format(corner)} 0 0 1 ${at(tipStart)}Z`,
+    path: `M${at(tipStart)}${outer}L${at(tipEnd)}A${format(tip)} ${format(tip)} 0 0 1 ${at(tipStart)}Z`,
     mid,
     direction: point(mid, 1),
     labelRadius: Math.min(radius - labelInset, Math.max(radius * 0.64, inner + labelInset))

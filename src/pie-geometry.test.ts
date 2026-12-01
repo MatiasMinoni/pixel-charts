@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { pieGeometry } from './pie-geometry'
 
-const input = { radius: 160, gap: 10, cornerRadius: 16, startAngle: 0, labelInset: 13 }
+const input = {
+  radius: 160,
+  gap: 10,
+  cornerRadius: 16,
+  tipRadius: 19,
+  startAngle: 0,
+  labelInset: 13
+}
 
 describe('pieGeometry', () => {
   it('splits the circle by value, clockwise from the start angle', () => {
