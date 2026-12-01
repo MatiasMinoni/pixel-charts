@@ -57,3 +57,36 @@ body {
   min-height: 419px;
   margin-left: 6.5px;
 }
+
+.demo-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 220.3px);
+  gap: 10.2px;
+  padding-left: 14.3px;
+}
+
+.demo-stats-narrow {
+  grid-template-columns: repeat(2, 143.4px);
+}
+
+.demo-narrow {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+}
+
+.demo-narrow > * {
+  width: 310px;
+}
+
+/* The panel's card at 1440 px, shown only when it fits. */
+.demo-narrow > .demo-narrow-wide {
+  display: none;
+  width: 474px;
+}
+
+@media (min-width: 500px) {
+  .demo-narrow > .demo-narrow-wide {
+    display: block;
+  }
+}

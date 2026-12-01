@@ -1,6 +1,6 @@
 {
   "name": "@matiasminoni/pixel-charts",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "React charts drawn in cells and dots: stacked cell bars, dot-matrix bars with the previous period, a ranked dot table and an exploded pie.",
   "license": "MIT",
   "repository": {
@@ -28,6 +28,10 @@
     "./ranked-dot-table": {
       "types": "./dist/ranked-dot-table.d.ts",
       "default": "./dist/ranked-dot-table.js"
+    },
+    "./stat-card": {
+      "types": "./dist/stat-card.d.ts",
+      "default": "./dist/stat-card.js"
     },
     "./package.json": "./package.json"
   },

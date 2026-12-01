@@ -2,9 +2,10 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { CellBarChart } from './cell-bar-chart'
-import { DotMatrixChart } from './dot-matrix-chart'
+import { DotMatrixChart, dotMatrixLabels } from './dot-matrix-chart'
 import { ExplodedPie } from './exploded-pie'
 import { RankedDotTable } from './ranked-dot-table'
+import { StatCard } from './stat-card'
 
 // Server rendering has no DOM: every component must render its frame, styles and data table.
 describe('server rendering', () => {
@@ -53,6 +54,19 @@ describe('server rendering', () => {
     expect(html).toContain('on the previous 2 days.')
   })
 
+  it('renders DotMatrixChart without a previous period and no comparison', () => {
+    const html = renderToString(
+      <DotMatrixChart
+        dates={['2025-08-04', '2025-08-05']}
+        metrics={[{ id: 'leads', label: 'Leads', unit: 'leads', total: 80, values: [34, 46] }]}
+        labels={{ ...dotMatrixLabels, days: (days) => `${days} días` }}
+      />
+    )
+    expect(html).toContain('2 días')
+    const body = html.replaceAll(/<style[^>]*>[^<]*<\/style>/g, '')
+    expect(body).not.toMatch(/\d\.\d%|from|prev|Previous|pc-dmc-previous/)
+  })
+
   it('renders RankedDotTable sorted by the active ranking', () => {
     const rows = [
       { name: 'Referral', leads: 113 },
@@ -82,5 +96,20 @@ describe('server rendering', () => {
     )
     expect(html).toContain('75%')
     expect(html).toContain('25%')
+  })
+
+  it('renders StatCard with the highest bar dark and the change in words', () => {
+    const html = renderToString(
+      <StatCard
+        label='Total orders'
+        value='10,320'
+        unit='Orders'
+        trend={[2, 5, 3]}
+        change={{ value: '+0,94', label: 'last year', direction: 'up' }}
+      />
+    )
+    expect(html).toContain('pixel-charts-stat-card')
+    expect(html).toContain('<path class="pc-stat-peak" d="M5.5 1V26"></path>')
+    expect(html).toContain('pc-sr-only">Up </span><span class="pc-stat-change">+0,94</span>')
   })
 })

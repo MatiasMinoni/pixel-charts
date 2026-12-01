@@ -163,7 +163,7 @@ export function ExplodedPie(props: ExplodedPieProps): ReactNode {
 const ease = '220ms cubic-bezier(.2,.7,.5,1)'
 
 const css = `
-.pc-pie{--_ink:var(--pc-ink,#0a0a0a);font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-card,#fdfdfd);border:1px solid var(--pc-line,#ececec);border-radius:12px;padding:33px 32px 32px 31px;box-sizing:border-box}
+.pc-pie{--_ink:var(--pc-ink,#0a0a0a);font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-card,#fdfdfd);border:1px solid var(--pc-line,#ececec);border-radius:12px;padding:33px 32px 32px 31px;box-sizing:border-box;container-type:inline-size}
 .pc-pie-title{margin:0;font-size:15px;font-weight:500;letter-spacing:-.01em}
 .pc-pie-body{display:flex;align-items:center;gap:40.5px;margin-top:23px}
 .pc-pie-svg{flex:none;display:block;overflow:visible}
@@ -179,4 +179,9 @@ const css = `
 .pc-pie-swatch{flex:none;width:10px;height:10px;border-radius:3px}
 .pc-pie-name{flex:1}
 .pc-pie-value{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+@container (max-width:480px){
+.pc-pie-body{flex-direction:column;align-items:stretch;gap:20px}
+.pc-pie-svg{align-self:center;width:100%;max-width:fit-content;height:auto}
+.pc-pie-legend{max-width:none}
+}
 `

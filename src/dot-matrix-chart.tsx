@@ -16,12 +16,12 @@ export interface DotMatrixMetric {
   unit: string
   /** Total of the current period, shown in the tab and the headline. */
   total: number
-  /** Total of the previous period. */
-  previousTotal: number
+  /** Total of the previous period. Without it, the tab and the headline show no change. */
+  previousTotal?: number
   /** One value per day of `dates`. */
   values: readonly number[]
-  /** The previous period, aligned day by day with `values`. */
-  previousValues: readonly number[]
+  /** The previous period, aligned day by day with `values`. Without it, the chart shows no comparison. */
+  previousValues?: readonly number[]
   format?: (value: number) => string
   /** A drop is good news, as with a cost: it shows in green. */
   lowerIsBetter?: boolean
@@ -37,6 +37,44 @@ export interface DotMatrixRange {
   options: readonly { id: string; label: string }[]
   value: string
   onChange: (id: string) => void
+}
+
+/** Every fixed string of the chart, to translate it. */
+export interface DotMatrixLabels {
+  /** Headline change, such as "up 12.7%". */
+  change: (direction: 'up' | 'down', percent: string) => string
+  /** End of the headline, such as "on the previous 30 days.". */
+  previousDays: (days: number) => string
+  /** Length of the period, such as "30 days". */
+  days: (days: number) => string
+  /** Before the compared period in the header, such as "vs". */
+  versus: string
+  /** Before the previous total in a tab, such as "from". */
+  from: string
+  /** Before the previous value in the readout, such as "prev". */
+  prev: string
+  /** Screen-reader name of the plot and caption of its table, such as "Leads by day". */
+  byDay: (metric: string) => string
+  /** Screen-reader hint after the plot's name. */
+  keysHint: string
+  /** Screen-reader names of the table's first column and of the range and metric groups. */
+  day: string
+  range: string
+  metric: string
+}
+
+export const dotMatrixLabels: DotMatrixLabels = {
+  change: (direction, percent) => `${direction} ${percent}`,
+  previousDays: (days) => `on the previous ${days} days.`,
+  days: (days) => `${days} days`,
+  versus: 'vs',
+  from: 'from',
+  prev: 'prev',
+  byDay: (metric) => `${metric} by day`,
+  keysHint: 'Use the arrow keys to read each day.',
+  day: 'Day',
+  range: 'Range',
+  metric: 'Metric'
 }
 
 export interface DotMatrixChartProps {
@@ -58,6 +96,7 @@ export interface DotMatrixChartProps {
   toolbar?: ReactNode
   /** Legend labels. */
   legend?: { current: string; previous: string }
+  labels?: DotMatrixLabels
   locale?: string
   /** Height of the dot grid in pixels. */
   height?: number
@@ -101,6 +140,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
     range,
     toolbar,
     legend = { current: 'This period', previous: 'Previous' },
+    labels = dotMatrixLabels,
     locale = 'en-US',
     height = 185,
     pitch = 5,
@@ -145,10 +185,12 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
     if (!grid || !metric) return null
     return {
       bars: metric.values.map((value, bar) => barPath(grid, bar, rowsFor(value, max, grid.rows))),
-      previous: stepPoints(
-        grid,
-        metric.previousValues.map((value) => rowsFor(value, max, grid.rows))
-      )
+      previous: metric.previousValues
+        ? stepPoints(
+            grid,
+            metric.previousValues.map((value) => rowsFor(value, max, grid.rows))
+          )
+        : null
     }
   }, [grid, metric, max])
 
@@ -187,9 +229,14 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
   const shown = active ?? bars - 1
   const shownDate = dates[shown]
   const shownValue = metric?.values[shown] ?? 0
-  const shownPrevious = metric?.previousValues[shown] ?? 0
-  const dayChange = change(shownValue, shownPrevious, metric?.lowerIsBetter)
-  const total = metric ? change(metric.total, metric.previousTotal, metric.lowerIsBetter) : null
+  const shownPrevious = metric?.previousValues?.[shown]
+  const dayChange =
+    shownPrevious === undefined ? null : change(shownValue, shownPrevious, metric?.lowerIsBetter)
+  const previousTotal = metric?.previousTotal
+  const total =
+    metric && previousTotal !== undefined
+      ? change(metric.total, previousTotal, metric.lowerIsBetter)
+      : null
   const first = dates[0]
   const last = dates[bars - 1]
   const activeIndex = metrics.findIndex(({ id }) => id === metric?.id)
@@ -210,10 +257,14 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
                 {crumb}
               </span>
             ))}
-            {comparison ? <span className='pc-dmc-versus'>vs {comparison}</span> : null}
+            {comparison ? (
+              <span className='pc-dmc-versus'>
+                {labels.versus} {comparison}
+              </span>
+            ) : null}
           </p>
           {range ? (
-            <div className='pc-dmc-pills' role='group' aria-label='Range'>
+            <div className='pc-dmc-pills' role='group' aria-label={labels.range}>
               {range.options.map((option) => (
                 <button
                   key={option.id}
@@ -234,22 +285,39 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
         {first && last ? (
           <p className='pc-dmc-period'>
             {formats.day(first)} – {formats.day(last)} ·{' '}
-            {Math.round((parseDay(last).getTime() - parseDay(first).getTime()) / DAY) + 1} days
+            {labels.days(
+              Math.round((parseDay(last).getTime() - parseDay(first).getTime()) / DAY) + 1
+            )}
           </p>
         ) : null}
-        {metric && total ? (
+        {metric ? (
           <h2 className='pc-dmc-headline'>
-            {format(metric.total)} {metric.unit},{' '}
-            <span className={total.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>
-              {percent(metric.total, metric.previousTotal) >= 0 ? 'up' : 'down'}{' '}
-              {total.text.replace(/^[+-]/, '')}
-            </span>{' '}
-            <span className='pc-dmc-soft'>{`on the previous ${bars} days.`}</span>
+            {format(metric.total)} {metric.unit}
+            {total && previousTotal !== undefined ? (
+              <>
+                ,{' '}
+                <span className={total.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>
+                  {labels.change(
+                    percent(metric.total, previousTotal) >= 0 ? 'up' : 'down',
+                    total.text.replace(/^[+-]/, '')
+                  )}
+                </span>{' '}
+                <span className='pc-dmc-soft'>{labels.previousDays(bars)}</span>
+              </>
+            ) : null}
           </h2>
         ) : null}
-        <div className='pc-dmc-tabs' role='tablist' aria-label='Metric'>
+        <div className='pc-dmc-tabs' role='tablist' aria-label={labels.metric}>
+          <span
+            className='pc-dmc-indicator'
+            aria-hidden='true'
+            style={{ transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }}
+          />
           {metrics.map((item) => {
-            const delta = change(item.total, item.previousTotal, item.lowerIsBetter)
+            const delta =
+              item.previousTotal === undefined
+                ? null
+                : change(item.total, item.previousTotal, item.lowerIsBetter)
             const itemFormat = item.format ?? formats.number
             return (
               <button
@@ -258,25 +326,22 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
                 role='tab'
                 className='pc-dmc-tab'
                 aria-selected={item.id === metric?.id}
-                onClick={() => selectMetric(item.id)}
+                onClick={(event) => {
+                  selectMetric(item.id)
+                  event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                }}
               >
                 <span className='pc-dmc-tab-label'>{item.label}</span>
                 <span className='pc-dmc-tab-value'>{itemFormat(item.total)}</span>
-                <span className='pc-dmc-tab-delta'>
-                  <span className={delta.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>{delta.text}</span>{' '}
-                  from {itemFormat(item.previousTotal)}
-                </span>
+                {delta && item.previousTotal !== undefined ? (
+                  <span className='pc-dmc-tab-delta'>
+                    <span className={delta.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>{delta.text}</span>{' '}
+                    {labels.from} {itemFormat(item.previousTotal)}
+                  </span>
+                ) : null}
               </button>
             )
           })}
-          <span
-            className='pc-dmc-indicator'
-            aria-hidden='true'
-            style={{
-              width: `${100 / Math.max(1, metrics.length)}%`,
-              transform: `translateX(${Math.max(0, activeIndex) * 100}%)`
-            }}
-          />
         </div>
         <div className='pc-dmc-readout'>
           <p className='pc-dmc-reading' aria-live='polite'>
@@ -284,12 +349,22 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
             <span>
               <span className='pc-dmc-ink'>{format(shownValue)}</span> {metric?.unit}
             </span>
-            <span>prev {format(shownPrevious)}</span>
-            <span className={dayChange.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>{dayChange.text}</span>
+            {dayChange && shownPrevious !== undefined ? (
+              <>
+                <span>
+                  {labels.prev} {format(shownPrevious)}
+                </span>
+                <span className={dayChange.good ? 'pc-dmc-good' : 'pc-dmc-bad'}>
+                  {dayChange.text}
+                </span>
+              </>
+            ) : null}
           </p>
           <ul className='pc-dmc-legend' aria-hidden='true'>
             <li className='pc-dmc-legend-current'>{legend.current}</li>
-            <li className='pc-dmc-legend-previous'>{legend.previous}</li>
+            {metric?.previousValues ? (
+              <li className='pc-dmc-legend-previous'>{legend.previous}</li>
+            ) : null}
           </ul>
         </div>
         <div
@@ -298,7 +373,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
           style={{ height }}
           tabIndex={0}
           role='group'
-          aria-label={`${metric?.label ?? ''} by day. Use the arrow keys to read each day.`}
+          aria-label={`${labels.byDay(metric?.label ?? '')}. ${labels.keysHint}`}
           aria-describedby={tableId}
           onPointerMove={onPointerMove}
           onPointerLeave={() => setActive(null)}
@@ -322,7 +397,9 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
                   d={path}
                 />
               ))}
-              <polyline className='pc-dmc-previous' points={shapes.previous} />
+              {shapes.previous === null ? null : (
+                <polyline className='pc-dmc-previous' points={shapes.previous} />
+              )}
             </svg>
           ) : null}
           {grid
@@ -363,12 +440,12 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
             : null}
         </ol>
         <table id={tableId} className='pc-sr-only'>
-          <caption>{metric?.label} by day</caption>
+          <caption>{labels.byDay(metric?.label ?? '')}</caption>
           <thead>
             <tr>
-              <th scope='col'>Day</th>
+              <th scope='col'>{labels.day}</th>
               <th scope='col'>{legend.current}</th>
-              <th scope='col'>{legend.previous}</th>
+              {metric?.previousValues ? <th scope='col'>{legend.previous}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -376,7 +453,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
               <tr key={date}>
                 <th scope='row'>{formats.weekday(date)}</th>
                 <td>{format(metric?.values[bar] ?? 0)}</td>
-                <td>{format(metric?.previousValues[bar] ?? 0)}</td>
+                {metric?.previousValues ? <td>{format(metric.previousValues[bar] ?? 0)}</td> : null}
               </tr>
             ))}
           </tbody>
@@ -388,7 +465,7 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
 
 const css = `
 .pc-dmc{--_ink:var(--pc-ink,#0a0a0a);--_muted:var(--pc-muted,#656565);--_line:var(--pc-line,#ebebed);--_mono:var(--pc-font-mono,ui-monospace,monospace);
-  font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-dmc-page,#f7f7f7);box-sizing:border-box}
+  font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-dmc-page,#f7f7f7);box-sizing:border-box;min-width:0}
 .pc-dmc *,.pc-dmc *::before,.pc-dmc *::after{box-sizing:border-box}
 .pc-dmc-bar{display:flex;align-items:center;gap:13px;height:59px;padding:0 22px;border-bottom:1px solid var(--_line)}
 .pc-dmc-crumbs{display:flex;align-items:center;margin:0 auto 0 0;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted);white-space:nowrap}
@@ -406,16 +483,17 @@ const css = `
 .pc-dmc-headline>span{white-space:nowrap}
 .pc-dmc-good{color:var(--pc-good,#15803d)}
 .pc-dmc-bad{color:var(--pc-bad,#dc2626)}
-.pc-dmc-tabs{position:relative;display:grid;grid-auto-columns:1fr;grid-auto-flow:column;margin-top:20px;border-top:1px solid var(--_line)}
-.pc-dmc-tab{display:grid;gap:0;justify-items:start;padding:14px 17px 16px;border:0;border-left:1px solid var(--_line);background:none;font:inherit;color:var(--_muted);text-align:left;cursor:pointer}
-.pc-dmc-tab:first-child{padding-left:0;border-left:0}
+.pc-dmc-tabs{display:grid;grid-template-rows:1px auto;grid-auto-columns:minmax(140px,1fr);margin-top:19px;padding-top:1px;overflow-x:auto;scrollbar-width:none;background:linear-gradient(var(--_line),var(--_line)) 0 1px/100% 1px no-repeat}
+.pc-dmc-tabs::-webkit-scrollbar{display:none}
+.pc-dmc-tab{grid-row:2;display:grid;gap:0;justify-items:start;padding:14px 17px 16px;border:0;border-left:1px solid var(--_line);background:none;font:inherit;color:var(--_muted);text-align:left;cursor:pointer}
+.pc-dmc-tab:first-of-type{padding-left:0;border-left:0}
 .pc-dmc-tab[aria-selected="true"]{color:var(--_ink)}
 .pc-dmc-tab:focus-visible,.pc-dmc-pill:focus-visible,.pc-dmc-plot:focus-visible{outline:2px solid var(--pc-focus,#0a0a0a);outline-offset:2px}
 .pc-dmc-tab-label{font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase}
 .pc-dmc-tab-value{margin-top:6px;font-size:21px;line-height:26px;letter-spacing:-.02em;transition:color 160ms}
 .pc-dmc-tab-delta{margin-top:7px;font:400 9px/1 var(--_mono);letter-spacing:.03em;text-transform:uppercase;color:var(--_muted)}
-.pc-dmc-indicator{position:absolute;left:0;top:-1px;height:2px;background:var(--_ink);transition:transform 160ms cubic-bezier(.25,.9,.4,1);pointer-events:none}
-.pc-dmc-readout{display:flex;align-items:center;justify-content:space-between;margin-top:19.7px;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
+.pc-dmc-indicator{grid-row:1;grid-column:1;height:2px;margin-top:-1px;background:var(--_ink);transition:transform 160ms cubic-bezier(.25,.9,.4,1);pointer-events:none}
+.pc-dmc-readout{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:19.7px;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
 .pc-dmc-reading{display:flex;gap:12px;margin:0;white-space:nowrap}
 .pc-dmc-ink{color:var(--_ink)}
 .pc-dmc-legend{display:flex;gap:10px;margin:0;padding:0;list-style:none}

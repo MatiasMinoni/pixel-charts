@@ -9,7 +9,7 @@ Demo: https://matiasminoni.github.io/pixel-charts/
 Cada versión se publica como un tarball en las releases de GitHub (no en npm):
 
 ```sh
-pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.1/pixel-charts.tgz
+pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.2/pixel-charts.tgz
 ```
 
 Pide React 19. No trae dependencias ni CSS para importar: cada componente agrega su hoja de estilos con `<style precedence>` de React 19, que se deduplica y sale en el HTML del servidor.
@@ -25,6 +25,7 @@ import { CellBarChart } from '@matiasminoni/pixel-charts/cell-bar-chart'
 import { DotMatrixChart } from '@matiasminoni/pixel-charts/dot-matrix-chart'
 import { ExplodedPie } from '@matiasminoni/pixel-charts/exploded-pie'
 import { RankedDotTable } from '@matiasminoni/pixel-charts/ranked-dot-table'
+import { StatCard } from '@matiasminoni/pixel-charts/stat-card'
 ```
 
 Son componentes de cliente (`'use client'`). En el App Router de Next se pueden renderizar desde un Server Component si las props son datos; las que son funciones (formatos, `score`, `onSelect`) obligan a usarlos dentro de un componente de cliente propio.
@@ -82,6 +83,10 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 ```
 
 - `values` y `previousValues` van alineados día por día con `dates` (`YYYY-MM-DD`).
+- `previousTotal` y `previousValues` son opcionales: sin ellos no se muestra la línea del período anterior, ni la variación, ni "from", "prev" o la leyenda "previous".
+- `labels` reemplaza todos los textos fijos (titular, "N days", "vs", "from", "prev" y los de lectores de pantalla). Para traducir algunos, partir de los de fábrica: `labels={{ ...dotMatrixLabels, from: 'desde', days: (n) => n + ' días' }}`.
+- Las pestañas de métricas se desplazan en horizontal cuando no entran (4 a 8 KPIs en 390 px).
+- En contenedores angostos, RankedDotTable corta los nombres con elipsis (el nombre completo queda en `title`) y achica la columna de puntos hasta ocultarla; ExplodedPie pone la leyenda debajo de la torta. Las dos cosas usan container queries, no el ancho de la ventana.
 - En una ranking, el puntaje más alto va primero y la barra es proporcional a él. Para un costo, `score: (row) => 1 / row.cost`.
 
 ### ExplodedPie
@@ -91,6 +96,20 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 ```
 
 El gris de cada porción sigue su ranking por valor. `startAngle` gira la torta (grados, en sentido horario desde las 12).
+
+### StatCard
+
+```tsx
+<StatCard
+  label='Total orders'
+  value='10,320'
+  unit='Orders'
+  trend={[17, 22, 19, 41, 22, 17, 16, 13, 11]}
+  change={{ value: '+0,94', label: 'last year', direction: 'up' }}
+/>
+```
+
+Tarjeta de KPI con mini barras: la más alta va en negro. El rótulo pasa a dos líneas y la unidad se corta con elipsis cuando la tarjeta es angosta. No usa hooks, así que también se puede renderizar como Server Component. La grilla de tarjetas la arma la app.
 
 ## Tema
 
@@ -105,6 +124,7 @@ Todo se ajusta con variables CSS, sobre el componente o cualquier ancestro (tamb
 | `--pc-dmc-page`, `--pc-dmc-empty`, `--pc-dmc-dot`, `--pc-dmc-dot-dim`, `--pc-dmc-previous`, `--pc-dmc-note`  | Fondo, puntos vacíos, barras, barras atenuadas, período anterior y anotaciones                  |
 | `--pc-rdt-dot`, `--pc-rdt-rest`                                                                              | Puntos llenos y vacíos del ranking                                                              |
 | `--pc-pie-dark`, `--pc-pie-light`, `--pc-pie-dim`, `--pc-pie-label-light`                                    | Extremos de la escala de grises, opacidad de lo no resaltado y etiqueta sobre porciones oscuras |
+| `--pc-stat-frame`, `--pc-stat-bar`, `--pc-stat-unit`, `--pc-stat-arrow`, `--pc-stat-arrow-bg`                | Marco de la tarjeta, barras claras, unidad y flecha del pie                                     |
 
 Modo oscuro, por ejemplo:
 
