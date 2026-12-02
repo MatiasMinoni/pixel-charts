@@ -148,6 +148,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
   const periodAt = (x: number): number | undefined =>
     grid?.columns[Math.min(grid.columns.length - 1, Math.max(0, Math.floor(x / pitchX)))]?.period
   const active = keyed ?? (pointerX === null || pitchX === 0 ? null : (periodAt(pointerX) ?? null))
+  const shownLabels = grid ? fittingLabels(periods, grid.periodStarts, pitchX) : []
 
   const selectView = (id: string): void => {
     if (props.view === undefined) setOwnView(id)
@@ -343,6 +344,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
               ? periods.map((period, index) => {
                   const start = grid.periodStarts[index] ?? 0
                   const end = grid.periodStarts[index + 1] ?? start
+                  if (!shownLabels[index]) return null
                   return (
                     <li
                       key={period.title}
@@ -351,7 +353,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
                       style={{ left: ((start + end) / 2) * pitchX }}
                     >
                       {period.label}
-                      {index > 0 ? (
+                      {index > 0 && (end - start) * pitchX >= labelWidth(period.label) + 8 ? (
                         <span
                           className='pc-cbc-bullet'
                           style={{ left: (start - (start + end) / 2) * pitchX }}
@@ -399,6 +401,31 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
 }
 
 /** The crosshair sits mid-period; its dot marks the first series' value, as in the recording. */
+// Estimated width of an axis label: 9px mono letters with .06em of spacing.
+const labelWidth = (label: string): number => label.length * 6
+
+/**
+ * Which axis labels fit. From the last period back, a label shows when it clears the last one
+ * shown by a few pixels, so narrow plots and short periods skip labels instead of overlapping.
+ */
+function fittingLabels(
+  periods: readonly CellBarPeriod[],
+  starts: readonly number[],
+  pitchX: number
+): boolean[] {
+  const shown = periods.map(() => false)
+  let previous: { center: number; half: number } | null = null
+  for (let index = periods.length - 1; index >= 0; index -= 1) {
+    const center = (((starts[index] ?? 0) + (starts[index + 1] ?? 0)) / 2) * pitchX
+    const half = labelWidth(periods[index]?.label ?? '') / 2
+    if (!previous || previous.center - center >= previous.half + half + 6) {
+      shown[index] = true
+      previous = { center, half }
+    }
+  }
+  return shown
+}
+
 function markerFor(
   grid: CellGrid,
   period: number,

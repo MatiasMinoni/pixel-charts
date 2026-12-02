@@ -58,6 +58,7 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 - `max / step` es la cantidad de filas de celdas. `view` y `onViewChange` lo hacen controlado.
 - Al cambiar de vista, la anterior se redibuja sobre la grilla nueva, columna por columna, y cada celda pasa a su color nuevo en 120 ms (`--pc-cbc-fade`; el video usa `360ms`). Con `prefers-reduced-motion` el cambio es instantáneo.
 - En contenedores de menos de unos 680 px, el total, la leyenda y el selector de vistas pasan a varias líneas.
+- Las etiquetas del eje que no entran se saltean, contando desde el último período.
 - `labels` traduce los textos para lectores de pantalla: `labels={{ ...cellBarLabels, period: 'Período' }}`.
 
 ### DotMatrixChart y RankedDotTable
@@ -116,7 +117,7 @@ El gris de cada porción sigue su ranking por valor. `startAngle` gira la torta 
 />
 ```
 
-Tarjeta de KPI con mini barras: la más alta va en negro. El rótulo pasa a dos líneas y la unidad se corta con elipsis cuando la tarjeta es angosta. No usa hooks, así que también se puede renderizar como Server Component. La grilla de tarjetas la arma la app.
+Tarjeta de KPI con mini barras: la más alta va en negro. El rótulo pasa a dos líneas y la unidad se corta con elipsis cuando la tarjeta es angosta. No usa hooks, así que también se puede renderizar como Server Component. La grilla de tarjetas la arma la app. El texto del cambio también se corta con elipsis, y `labels` traduce las palabras para lectores de pantalla: `labels={{ up: 'Sube', down: 'Baja' }}`.
 
 ## Tema
 
