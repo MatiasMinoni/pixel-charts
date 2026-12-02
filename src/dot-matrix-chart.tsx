@@ -512,6 +512,8 @@ export function DotMatrixChart(props: DotMatrixChartProps): ReactNode {
   )
 }
 
+// The headline keeps the recording's 26px from 361px of text up; below, it follows the width, so a
+// line such as "contra los 28 días anteriores." stays whole down to a 320px card.
 const css = `
 .pc-dmc{--_ink:var(--pc-ink,#0a0a0a);--_muted:var(--pc-muted,#656565);--_line:var(--pc-line,#ebebed);--_mono:var(--pc-font-mono,ui-monospace,monospace);
   font-family:var(--pc-font-sans,inherit);color:var(--_ink);background:var(--pc-dmc-page,#f7f7f7);box-sizing:border-box;min-width:0}
@@ -525,9 +527,9 @@ const css = `
 .pc-dmc-pill{height:22px;padding:0 6px;border:0;border-radius:5px;background:transparent;font:400 9px/1 var(--_mono);letter-spacing:.06em;color:var(--_muted);cursor:pointer;transition:background-color 120ms,color 120ms}
 .pc-dmc-pill:hover{color:var(--_ink)}
 .pc-dmc-pill[aria-pressed="true"]{background:var(--_ink);color:var(--pc-on-ink,#fff)}
-.pc-dmc-content{padding:18px 22px 0}
+.pc-dmc-content{container-type:inline-size;padding:18px 22px 0}
 .pc-dmc-period{margin:0;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}
-.pc-dmc-headline{margin:13px 0 0;font-size:26px;font-weight:500;line-height:30px;letter-spacing:-.02em}
+.pc-dmc-headline{margin:13px 0 0;font-size:clamp(18px,7.2cqi,26px);font-weight:500;line-height:calc(30em / 26);letter-spacing:-.02em}
 .pc-dmc-soft{color:var(--pc-dmc-soft,#5a5a5b)}
 .pc-dmc-headline>.pc-dmc-good,.pc-dmc-headline>.pc-dmc-bad{white-space:nowrap}
 .pc-dmc-headline>.pc-dmc-soft{display:block}
@@ -552,10 +554,10 @@ const css = `
 .pc-dmc-legend-previous::before{content:"";width:8px;border-top:1px dashed var(--pc-dmc-previous,#8f8f8f);transform:translateY(-3px)}
 .pc-dmc-plot{position:relative;margin-top:12.3px;cursor:crosshair;outline:none;touch-action:pan-y}
 .pc-dmc-svg{display:block;overflow:visible}
-.pc-dmc-empty{fill:none;stroke:var(--pc-dmc-empty,#d9d9dc);stroke-width:2.6px;stroke-linecap:round}
-.pc-dmc-bar-dots{fill:none;stroke:var(--pc-dmc-dot,var(--_ink));stroke-width:2.6px;stroke-linecap:round;transition:stroke 150ms cubic-bezier(.4,.9,.3,1)}
+.pc-dmc-empty{fill:none;stroke:var(--pc-dmc-empty,#d9d9dc);stroke-width:var(--pc-dmc-dot-size,2.6px);stroke-linecap:round}
+.pc-dmc-bar-dots{fill:none;stroke:var(--pc-dmc-dot,var(--_ink));stroke-width:var(--pc-dmc-dot-size,2.6px);stroke-linecap:round;transition:stroke 150ms cubic-bezier(.4,.9,.3,1)}
 .pc-dmc-svg[data-hover] .pc-dmc-bar-dots{stroke:var(--pc-dmc-dot-dim,#999)}
-.pc-dmc-svg[data-hover] .pc-dmc-bar-dots[data-active]{stroke:var(--pc-dmc-dot,var(--_ink));stroke-width:3px;transition:none}
+.pc-dmc-svg[data-hover] .pc-dmc-bar-dots[data-active]{stroke:var(--pc-dmc-dot,var(--_ink));stroke-width:calc(var(--pc-dmc-dot-size,2.6px) + .4px);transition:none}
 .pc-dmc-previous{fill:none;stroke:var(--pc-dmc-previous,#8f8f8f);stroke-width:1px;stroke-dasharray:2.5 2;vector-effect:non-scaling-stroke}
 .pc-dmc-note{position:absolute;left:0;top:0;height:100%;border-left:1px dashed var(--pc-dmc-note,#6a6a6a);padding-left:4px;font:400 8.5px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .pc-dmc-axis{position:relative;height:30px;margin:0;padding:0;list-style:none;font:400 9px/1 var(--_mono);letter-spacing:.06em;text-transform:uppercase;color:var(--_muted)}

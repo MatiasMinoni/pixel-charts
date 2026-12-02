@@ -9,7 +9,7 @@ Demo: https://matiasminoni.github.io/pixel-charts/
 Cada versión se publica como un tarball en las releases de GitHub (no en npm):
 
 ```sh
-pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.5/pixel-charts.tgz
+pnpm add https://github.com/MatiasMinoni/pixel-charts/releases/download/v0.1.6/pixel-charts.tgz
 ```
 
 Pide React 19. No trae dependencias ni CSS para importar: cada componente agrega su hoja de estilos con `<style precedence>` de React 19, que se deduplica y sale en el HTML del servidor.
@@ -56,6 +56,9 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 - `series` va de arriba hacia abajo de la pila; la última queda en la base.
 - Cada período puede ocupar varias columnas (`columns`, una por día por ejemplo); el tooltip muestra `values`.
 - `max / step` es la cantidad de filas de celdas. `view` y `onViewChange` lo hacen controlado.
+- Al cambiar de vista, la anterior se redibuja sobre la grilla nueva, columna por columna, y cada celda pasa a su color nuevo en 120 ms (`--pc-cbc-fade`; el video usa `360ms`). Con `prefers-reduced-motion` el cambio es instantáneo.
+- En contenedores de menos de unos 680 px, el total, la leyenda y el selector de vistas pasan a varias líneas.
+- `labels` traduce los textos para lectores de pantalla: `labels={{ ...cellBarLabels, period: 'Período' }}`.
 
 ### DotMatrixChart y RankedDotTable
 
@@ -89,6 +92,7 @@ Son componentes de cliente (`'use client'`). En el App Router de Next se pueden 
 - Cuando hay más días que columnas de puntos (un año en un teléfono, por ejemplo), cada barra pasa a ser una o más semanas contadas hacia atrás desde el último día, y muestra el promedio diario.
 - `lowerIsBetter` en una métrica pinta de verde las bajas (costo, posición promedio); también existe en el `change` de StatCard.
 - Los porcentajes usan el formato de `locale`, igual que los números.
+- El titular va en dos renglones (valor y cambio, y abajo el período) y achica la letra en contenedores angostos, para seguir en dos renglones hasta unos 320 px.
 - En contenedores angostos, RankedDotTable corta los nombres con elipsis (el nombre completo queda en `title`) y achica la columna de puntos hasta ocultarla; ExplodedPie pone la leyenda debajo de la torta. Las dos cosas usan container queries, no el ancho de la ventana.
 - En una ranking, el puntaje más alto va primero y la barra es proporcional a él. Para un costo, `score: (row) => 1 / row.cost`.
 
@@ -124,7 +128,9 @@ Todo se ajusta con variables CSS, sobre el componente o cualquier ancestro (tamb
 | `--pc-ink`, `--pc-muted`, `--pc-line`, `--pc-card`, `--pc-hover`, `--pc-focus`, `--pc-on-ink`                | Texto, texto secundario, bordes, fondo de tarjeta, resaltado, foco y texto sobre tinta          |
 | `--pc-good`, `--pc-bad`                                                                                      | Variaciones a favor y en contra                                                                 |
 | `--pc-cbc-frame`, `--pc-cbc-empty`, `--pc-cbc-cell-0`, `--pc-cbc-cell-1`, `--pc-cbc-key-0`, `--pc-cbc-key-1` | Marco, celdas vacías, celdas y marcadores de cada serie                                         |
+| `--pc-cbc-fade`                                                                                              | Duración del fundido al cambiar de vista (120 ms)                                               |
 | `--pc-dmc-page`, `--pc-dmc-empty`, `--pc-dmc-dot`, `--pc-dmc-dot-dim`, `--pc-dmc-previous`, `--pc-dmc-note`  | Fondo, puntos vacíos, barras, barras atenuadas, período anterior y anotaciones                  |
+| `--pc-dmc-dot-size`                                                                                          | Diámetro de cada punto (2.6px)                                                                  |
 | `--pc-rdt-dot`, `--pc-rdt-rest`                                                                              | Puntos llenos y vacíos del ranking                                                              |
 | `--pc-pie-dark`, `--pc-pie-light`, `--pc-pie-dim`, `--pc-pie-label-light`                                    | Extremos de la escala de grises, opacidad de lo no resaltado y etiqueta sobre porciones oscuras |
 | `--pc-stat-frame`, `--pc-stat-bar`, `--pc-stat-unit`, `--pc-stat-arrow`, `--pc-stat-arrow-bg`                | Marco de la tarjeta, barras claras, unidad y flecha del pie                                     |
