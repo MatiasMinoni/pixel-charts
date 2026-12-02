@@ -40,6 +40,23 @@ export interface CellBarAction {
   onSelect: () => void
 }
 
+/** Screen-reader texts, in English by default. */
+export interface CellBarLabels {
+  /** Name of the view toggle, such as "Sales trend period". */
+  views: (title: string) => string
+  keysHint: string
+  /** Header of the first column of the hidden table. */
+  period: string
+  moreActions: string
+}
+
+export const cellBarLabels: CellBarLabels = {
+  views: (title) => `${title} period`,
+  keysHint: 'Use the arrow keys to read each period.',
+  period: 'Period',
+  moreActions: 'More actions'
+}
+
 export interface CellBarChartProps {
   title: string
   /** Shown when hovering or focusing the info icon. */
@@ -65,6 +82,7 @@ export interface CellBarChartProps {
   actions?: readonly CellBarAction[]
   /** Height of the grid in pixels. */
   height?: number
+  labels?: CellBarLabels
   className?: string
   style?: CSSProperties
 }
@@ -103,6 +121,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
     formatTick = defaultFormatTick,
     actions,
     height = 349,
+    labels = cellBarLabels,
     className,
     style
   } = props
@@ -199,7 +218,9 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
             </span>
           ) : null}
         </h3>
-        {actions && actions.length > 0 ? <Menu actions={actions} /> : null}
+        {actions && actions.length > 0 ? (
+          <Menu actions={actions} label={labels.moreActions} />
+        ) : null}
       </header>
       <div className='pc-cbc-card'>
         <div className='pc-cbc-head'>
@@ -218,7 +239,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
             ))}
           </ul>
           {views.length > 1 ? (
-            <div className='pc-cbc-toggle' role='group' aria-label={`${title} period`}>
+            <div className='pc-cbc-toggle' role='group' aria-label={labels.views(title)}>
               {views.map((item) => (
                 <button
                   key={item.id}
@@ -250,7 +271,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
             style={{ height }}
             tabIndex={0}
             role='group'
-            aria-label={`${title}, ${view?.label ?? ''}. Use the arrow keys to read each period.`}
+            aria-label={`${title}, ${view?.label ?? ''}. ${labels.keysHint}`}
             aria-describedby={tableId}
             onPointerMove={onPointerMove}
             onFocus={() => show(active ?? Math.max(0, periods.length - 1))}
@@ -263,6 +284,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
                   <CellLayer
                     key={layer.key}
                     grid={layer.grid}
+                    columns={grid?.columns.length ?? 0}
                     width={width}
                     height={height}
                     rows={rows}
@@ -351,7 +373,7 @@ export function CellBarChart(props: CellBarChartProps): ReactNode {
             </caption>
             <thead>
               <tr>
-                <th scope='col'>Period</th>
+                <th scope='col'>{labels.period}</th>
                 {series.map((item) => (
                   <th key={item.key} scope='col'>
                     {item.label}
@@ -416,6 +438,7 @@ function useLayers(view: CellBarView | undefined, rows: number, step: number): L
 
 function CellLayer({
   grid,
+  columns,
   width,
   height,
   rows,
@@ -423,6 +446,9 @@ function CellLayer({
   old
 }: {
   grid: CellGrid
+  /** Columns of the current view: like the recording, the old view is redrawn on its grid, column
+   * by column, so every cell blends in place instead of two grids showing through each other. */
+  columns: number
   width: number
   height: number
   rows: number
@@ -432,12 +458,18 @@ function CellLayer({
   const paths = useMemo(
     () =>
       cellPaths(
-        grid,
-        { pitchX: width / Math.max(1, grid.columns.length), pitchY: height / rows, gap: GAP, rows },
+        {
+          columns: Array.from(
+            { length: columns },
+            (_, x) => grid.columns[x] ?? { period: -1, cells: [], top: 0 }
+          ),
+          periodStarts: grid.periodStarts
+        },
+        { pitchX: width / Math.max(1, columns), pitchY: height / rows, gap: GAP, rows },
         RADIUS,
         series
       ),
-    [grid, width, height, rows, series]
+    [grid, columns, width, height, rows, series]
   )
   return (
     <g className={old ? 'pc-cbc-layer pc-cbc-layer-old' : 'pc-cbc-layer'}>
@@ -456,7 +488,7 @@ function CellLayer({
   )
 }
 
-function Menu({ actions }: { actions: readonly CellBarAction[] }): ReactNode {
+function Menu({ actions, label }: { actions: readonly CellBarAction[]; label: string }): ReactNode {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -483,7 +515,7 @@ function Menu({ actions }: { actions: readonly CellBarAction[] }): ReactNode {
         className='pc-cbc-menu-button'
         aria-haspopup='menu'
         aria-expanded={open}
-        aria-label='More actions'
+        aria-label={label}
         onClick={() => setOpen(!open)}
       >
         <svg width='12' height='4' viewBox='0 0 12 4' aria-hidden='true'>
@@ -530,8 +562,9 @@ const css = `
 .pc-cbc-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:3;min-width:104px;white-space:nowrap;margin:0;padding:4px;list-style:none;background:var(--_card);border:1px solid var(--_line);border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0/.08)}
 .pc-cbc-menu-item{display:block;width:100%;padding:4px 6px;border:0;border-radius:5px;background:none;font:inherit;font-size:11.5px;color:var(--_ink);text-align:left;cursor:pointer}
 .pc-cbc-menu-item:hover,.pc-cbc-menu-item:focus-visible{background:var(--pc-hover,#f2f2f2);outline:none}
-.pc-cbc-card{position:relative;background:var(--_card);border:1px solid var(--_line);border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.04);padding:20px 18px 18px 20px}
+.pc-cbc-card{position:relative;container-type:inline-size;background:var(--_card);border:1px solid var(--_line);border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.04);padding:20px 18px 18px 20px}
 .pc-cbc-head{display:flex;align-items:center;gap:20px;height:35px}
+@container (width < 644px){.pc-cbc-head{flex-wrap:wrap;height:auto;row-gap:12px}}
 .pc-cbc-total{display:flex;align-items:baseline;gap:7px;margin:0 auto 0 0;white-space:nowrap}
 .pc-cbc-total-label{font-size:11.5px;color:var(--_muted)}
 .pc-cbc-total-value{font:700 19.5px/1 var(--pc-font-mono,ui-monospace,monospace);letter-spacing:-.01em}
@@ -545,7 +578,7 @@ const css = `
 .pc-cbc-toggle-option:hover,.pc-cbc-toggle-option[aria-pressed="true"]{color:var(--_ink);font-weight:600}
 .pc-cbc-toggle-option[aria-pressed="true"]{background:var(--pc-cbc-toggle-active,#fff);box-shadow:0 1px 3px rgb(0 0 0/.1)}
 .pc-cbc-toggle-option:focus-visible,.pc-cbc-plot:focus-visible{outline:2px solid var(--pc-focus,#0a0a0a);outline-offset:3px}
-.pc-cbc-body{display:grid;grid-template-columns:45px 1fr;margin-top:19.7px}
+.pc-cbc-body{display:grid;grid-template-columns:45px minmax(0,1fr);margin-top:19.7px}
 .pc-cbc-ticks{position:relative;margin:0;padding:0;list-style:none;font:400 9px/1 var(--pc-font-mono,ui-monospace,monospace);color:var(--_muted)}
 .pc-cbc-ticks li{position:absolute;right:18px;transform:translateY(calc(2px - 50%));white-space:nowrap}
 .pc-cbc-ticks li::after{content:"";position:absolute;left:calc(100% + 3px);top:50%;width:5px;border-top:1px dotted #b5b5b5}
@@ -556,11 +589,11 @@ const css = `
 .pc-cbc-cells-empty{stroke-width:${RADIUS * 2}px;stroke-linejoin:round}
 .pc-cbc-cells-0{fill:var(--pc-cbc-cell-0,#d3d3d3);stroke:var(--pc-cbc-cell-0,#d3d3d3)}
 .pc-cbc-cells-1{fill:var(--pc-cbc-cell-1,var(--_ink));stroke:var(--pc-cbc-cell-1,var(--_ink))}
-.pc-cbc-layer{animation:pc-cbc-in 280ms cubic-bezier(.3,.9,.4,1) both}
-.pc-cbc-layer-old{animation:pc-cbc-out 0s linear 280ms both}
+.pc-cbc-layer{animation:pc-cbc-in var(--pc-cbc-fade,120ms) cubic-bezier(.4,.2,.1,1) both}
+.pc-cbc-layer-old{animation:pc-cbc-out 0s linear var(--pc-cbc-fade,120ms) both}
 @keyframes pc-cbc-in{from{opacity:0}}
 @keyframes pc-cbc-out{to{visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.pc-cbc-layer-old{display:none}}
+@media (prefers-reduced-motion:reduce){.pc-cbc-layer{animation:none}.pc-cbc-layer-old{display:none}.pc-cbc-crosshair,.pc-cbc-dot,.pc-cbc-tooltip{transition:none}}
 .pc-cbc-hover{position:absolute;inset:0;pointer-events:none}
 .pc-cbc-crosshair,.pc-cbc-dot,.pc-cbc-tooltip{position:absolute;left:0;top:0;transition:transform 300ms ${ease}}
 .pc-cbc-crosshair{height:100%;border-left:1px dashed var(--pc-cbc-crosshair,#8a8a8a)}

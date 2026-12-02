@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { CellBarChart } from './cell-bar-chart'
+import { CellBarChart, cellBarLabels } from './cell-bar-chart'
 import { DotMatrixChart, dotMatrixLabels } from './dot-matrix-chart'
 import { ExplodedPie } from './exploded-pie'
 import { RankedDotTable } from './ranked-dot-table'
@@ -30,6 +30,21 @@ describe('server rendering', () => {
     )
     expect(html).toContain('pixel-charts-cell-bar-chart')
     expect(html).toContain('<th scope="row">Jan 2025</th><td>8k</td><td>4k</td>')
+  })
+
+  it('translates the CellBarChart screen-reader texts', () => {
+    const html = renderToString(
+      <CellBarChart
+        title='Ventas'
+        series={[{ key: 'new', label: 'Nuevos' }]}
+        views={[{ id: 'monthly', label: 'Mensual', periods: [] }]}
+        max={10}
+        step={1}
+        labels={{ ...cellBarLabels, keysHint: 'Usá las flechas.', period: 'Período' }}
+      />
+    )
+    expect(html).toContain('aria-label="Ventas, Mensual. Usá las flechas."')
+    expect(html).toContain('<th scope="col">Período</th>')
   })
 
   it('renders DotMatrixChart with the last day in the readout', () => {
