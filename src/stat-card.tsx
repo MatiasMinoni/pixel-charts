@@ -12,6 +12,14 @@ export interface StatCardChange {
   lowerIsBetter?: boolean
 }
 
+/** Screen-reader words before the change, in English by default. */
+export interface StatCardLabels {
+  up: string
+  down: string
+}
+
+export const statCardLabels: StatCardLabels = { up: 'Up', down: 'Down' }
+
 export interface StatCardProps {
   label: string
   /** Already formatted, such as "$20,320". */
@@ -21,6 +29,7 @@ export interface StatCardProps {
   /** Bars of the small chart, oldest first. The highest one is drawn dark. */
   trend?: readonly number[]
   change?: StatCardChange
+  labels?: StatCardLabels
   className?: string
   style?: CSSProperties
 }
@@ -43,7 +52,16 @@ function barsPath(trend: readonly number[], top: number, keep: (index: number) =
 }
 
 export function StatCard(props: StatCardProps): ReactNode {
-  const { label, value, unit, trend = [], change, className, style } = props
+  const {
+    label,
+    value,
+    unit,
+    trend = [],
+    change,
+    labels = statCardLabels,
+    className,
+    style
+  } = props
   const top = Math.max(0, ...trend)
   const peak = trend.indexOf(top)
   const sparkWidth = trend.length > 0 ? (trend.length - 1) * PITCH + BAR : 0
@@ -87,7 +105,7 @@ export function StatCard(props: StatCardProps): ReactNode {
             </svg>
           </span>
           <span>
-            <span className='pc-sr-only'>{change.direction === 'up' ? 'Up ' : 'Down '}</span>
+            <span className='pc-sr-only'>{`${change.direction === 'up' ? labels.up : labels.down} `}</span>
             <span className='pc-stat-change'>{change.value}</span>
             {change.label ? ` ${change.label}` : null}
           </span>
@@ -111,7 +129,7 @@ const css = `
 .pc-stat-arrow{flex:none;display:grid;place-items:center;width:15px;height:15px;border:1px solid var(--pc-line,#ececec);border-radius:50%;background:var(--pc-stat-arrow-bg,#f9f9fa);box-sizing:border-box}
 .pc-stat-arrow path{fill:none;stroke:var(--pc-stat-arrow,#7a7a7a);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
 .pc-stat-foot[data-direction="down"] .pc-stat-arrow svg{transform:rotate(180deg)}
-.pc-stat-foot>span+span{margin-top:2px}
+.pc-stat-foot>span+span{min-width:0;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .pc-stat-change{font-weight:600;color:var(--pc-good,#3d7b44)}
 .pc-stat-foot[data-bad] .pc-stat-change{color:var(--pc-bad,#b42318)}
 `

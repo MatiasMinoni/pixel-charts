@@ -138,6 +138,18 @@ describe('server rendering', () => {
     expect(bad).toContain('data-bad="true"')
   })
 
+  it('translates the StatCard screen-reader words', () => {
+    const html = renderToString(
+      <StatCard
+        label='Sesiones'
+        value='1.200'
+        change={{ value: '-3 %', direction: 'down' }}
+        labels={{ up: 'Sube', down: 'Baja' }}
+      />
+    )
+    expect(html).toContain('pc-sr-only">Baja </span>')
+  })
+
   it('formats DotMatrixChart percentages with the locale', () => {
     const html = renderToString(
       <DotMatrixChart
